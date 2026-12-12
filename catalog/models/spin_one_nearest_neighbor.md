@@ -114,3 +114,17 @@ The periodic sum in `Hokkyo2025`, Eq. (3), uses sites $1,\ldots,N$. Here they ar
 ### Boundary `openFree`
 
 The free-end extension uses the same local tensors, cuts the closing bond and retains the potential at each end. This convention fixes the Hamiltonian even for a single site.
+
+## Lean correspondence
+
+[Model declarations](../../Lean4QIntegrability/Models/SpinOneNearestNeighbor/Basic.lean). `Parameters.K` and `Parameters.v` store the 64 bond and eight potential coefficients as real numbers. `generator` is indexed from zero and follows the displayed order of the eight dipoles and quadrupoles. In `bondDensity` the row index acts on the first site of the tensor product and the column index on the second. `potential` is added once per site.
+
+### Boundary `periodic`
+
+`SpinOneNearestNeighbor.periodic` admits exactly $N\ge2$ and has local dimension three. The cyclic translation sum includes both orientations at length two and the closing bond at every allowed length.
+
+### Parameter subdomains
+
+`freeSpins` requires $K=0$. Under $B$ only the dipole block can be nonzero, and rank zero makes that block vanish. The potential is unrestricted.
+
+`rankOneCommonProjector` writes $K=c n n^{\mathsf T}$ with real $c\ne0$ and a real unit vector $n$ extended by five zeros. This is the spectral form of a symmetric rank-one dipole block, with either sign of the eigenvalue. The operator `axis` is $S^n$. A Hermitian idempotent distinct from zero and the identity is precisely a nontrivial orthogonal projector. It must commute with both `axis` and `potential`.
