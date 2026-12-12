@@ -114,3 +114,15 @@ The periodic sum in `Hokkyo2025`, Eq. (3), uses sites $1,\ldots,N$. Here they ar
 ### Boundary `openFree`
 
 The free-end extension uses the same local tensors, cuts the closing bond and retains the potential at each end. This convention fixes the Hamiltonian even for a single site.
+
+## Lean correspondence
+
+[Model declarations](../../Lean4QIntegrability/Models/SpinOneNearestNeighbor/Basic.lean). `Parameters.K` and `Parameters.v` store the 64 bond and eight potential coefficients as real numbers. `generator` is indexed from zero and follows the displayed order of the eight dipoles and quadrupoles. In `bondDensity` the row index acts on the first site of the tensor product and the column index on the second. `potential` is added once per site.
+
+### Boundary `openFree`
+
+`SpinOneNearestNeighbor.openFree` admits exactly $N\ge1$. A directed bond starts at $j$ only if $j+2\le N$. Both ends retain the full potential. At $N=1$ the one site receives the potential once and there is no bond.
+
+### Boundary `periodic`
+
+`SpinOneNearestNeighbor.periodic` admits exactly $N\ge2$ and has local dimension three. The cyclic translation sum includes both orientations at length two and the closing bond at every allowed length.
