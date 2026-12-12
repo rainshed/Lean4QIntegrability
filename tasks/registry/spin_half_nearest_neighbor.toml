@@ -435,6 +435,76 @@ scientific_status = "explicit_witness"
 [[task]]
 model = "SpinHalfNearestNeighbor"
 criterion = "GeneralizedReshetikhinCondition"
+condition = "xyInPlaneComponent"
+boundary = "periodic"
+expectation = "fails"
+summary = 'Take the generating bond density $h$ from the range-three exclusion on this subdomain. Its explicit strict projection equals the same nonzero exchange $u$ as its Hilbert–Schmidt projection. The generalized condition therefore applies. If it held, the corrected charge would be Hermitian, conserved and of exact range three on every sufficiently long ring, contradicting that exclusion.'
+summary_zh = '取该子域排除确切范围为三的守恒量时所用的生成键密度 $h$。它的显式严格投影与 Hilbert–Schmidt 投影都等于同一个非零交换项 $u$，因此广义条件适用。若该条件成立，修正后的算符将在每个充分长的周期环上自伴、守恒且确切范围为三，与上述排除结论矛盾。'
+scientific_status = "explicit_witness"
+
+[[task]]
+model = "SpinHalfNearestNeighbor"
+criterion = "GeneralizedReshetikhinCondition"
+condition = "xxzOffAxisField"
+boundary = "periodic"
+expectation = "fails"
+summary = 'Take the generating bond density $h$ from the range-three exclusion on this subdomain. Its explicit strict projection equals the same nonzero exchange $u$ as its Hilbert–Schmidt projection. The generalized condition therefore applies. If it held, the corrected charge would be Hermitian, conserved and of exact range three on every sufficiently long ring, contradicting that exclusion.'
+summary_zh = '取该子域排除确切范围为三的守恒量时所用的生成键密度 $h$。它的显式严格投影与 Hilbert–Schmidt 投影都等于同一个非零交换项 $u$，因此广义条件适用。若该条件成立，修正后的算符将在每个充分长的周期环上自伴、守恒且确切范围为三，与上述排除结论矛盾。'
+scientific_status = "explicit_witness"
+
+[[task]]
+model = "SpinHalfNearestNeighbor"
+criterion = "GeneralizedReshetikhinCondition"
+condition = "xyzNonzeroField"
+boundary = "periodic"
+expectation = "fails"
+summary = 'Take the generating bond density $h$ from the range-three exclusion on this subdomain. Its explicit strict projection equals the same nonzero exchange $u$ as its Hilbert–Schmidt projection. The generalized condition therefore applies. If it held, the corrected charge would be Hermitian, conserved and of exact range three on every sufficiently long ring, contradicting that exclusion.'
+summary_zh = '取该子域排除确切范围为三的守恒量时所用的生成键密度 $h$。它的显式严格投影与 Hilbert–Schmidt 投影都等于同一个非零交换项 $u$，因此广义条件适用。若该条件成立，修正后的算符将在每个充分长的周期环上自伴、守恒且确切范围为三，与上述排除结论矛盾。'
+scientific_status = "explicit_witness"
+
+[[task]]
+model = "SpinHalfNearestNeighbor"
+criterion = "GeneralizedReshetikhinCondition"
+condition = "chiralRankOneInPlaneField"
+boundary = "periodic"
+expectation = "fails"
+summary = 'Take the generating bond density $h$ from the range-three exclusion on this subdomain. Its explicit strict projection equals the same nonzero exchange $u$ as its Hilbert–Schmidt projection. The generalized condition therefore applies. If it held, the corrected charge would be Hermitian, conserved and of exact range three on every sufficiently long ring, contradicting that exclusion.'
+summary_zh = '取该子域排除确切范围为三的守恒量时所用的生成键密度 $h$。它的显式严格投影与 Hilbert–Schmidt 投影都等于同一个非零交换项 $u$，因此广义条件适用。若该条件成立，修正后的算符将在每个充分长的周期环上自伴、守恒且确切范围为三，与上述排除结论矛盾。'
+scientific_status = "explicit_witness"
+
+[[task]]
+model = "SpinHalfNearestNeighbor"
+criterion = "GeneralizedReshetikhinCondition"
+condition = "rankTwoDifferentKernels"
+boundary = "periodic"
+expectation = "fails"
+summary = 'Take the generating bond density $h$ from the range-three exclusion on this subdomain. Its explicit strict projection equals the same nonzero exchange $u$ as its Hilbert–Schmidt projection. The generalized condition therefore applies. If it held, the corrected charge would be Hermitian, conserved and of exact range three on every sufficiently long ring, contradicting that exclusion.'
+summary_zh = '取该子域排除确切范围为三的守恒量时所用的生成键密度 $h$。它的显式严格投影与 Hilbert–Schmidt 投影都等于同一个非零交换项 $u$，因此广义条件适用。若该条件成立，修正后的算符将在每个充分长的周期环上自伴、守恒且确切范围为三，与上述排除结论矛盾。'
+scientific_status = "explicit_witness"
+
+[[task]]
+model = "SpinHalfNearestNeighbor"
+criterion = "GeneralizedReshetikhinCondition"
+condition = "chiralRankTwoInPlaneField"
+boundary = "periodic"
+expectation = "fails"
+summary = 'Take the generating bond density $h$ from the range-three exclusion on this subdomain. Its explicit strict projection equals the same nonzero exchange $u$ as its Hilbert–Schmidt projection. The generalized condition therefore applies. If it held, the corrected charge would be Hermitian, conserved and of exact range three on every sufficiently long ring, contradicting that exclusion.'
+summary_zh = '取该子域排除确切范围为三的守恒量时所用的生成键密度 $h$。它的显式严格投影与 Hilbert–Schmidt 投影都等于同一个非零交换项 $u$，因此广义条件适用。若该条件成立，修正后的算符将在每个充分长的周期环上自伴、守恒且确切范围为三，与上述排除结论矛盾。'
+scientific_status = "explicit_witness"
+
+[[task]]
+model = "SpinHalfNearestNeighbor"
+criterion = "GeneralizedReshetikhinCondition"
+condition = "chiralFullRankNonaxial"
+boundary = "periodic"
+expectation = "fails"
+summary = 'Take the generating bond density $h$ from the range-three exclusion on this subdomain. Its explicit strict projection equals the same nonzero exchange $u$ as its Hilbert–Schmidt projection. The generalized condition therefore applies. If it held, the corrected charge would be Hermitian, conserved and of exact range three on every sufficiently long ring, contradicting that exclusion.'
+summary_zh = '取该子域排除确切范围为三的守恒量时所用的生成键密度 $h$。它的显式严格投影与 Hilbert–Schmidt 投影都等于同一个非零交换项 $u$，因此广义条件适用。若该条件成立，修正后的算符将在每个充分长的周期环上自伴、守恒且确切范围为三，与上述排除结论矛盾。'
+scientific_status = "explicit_witness"
+
+[[task]]
+model = "SpinHalfNearestNeighbor"
+criterion = "GeneralizedReshetikhinCondition"
 condition = "freeSpins"
 boundary = "periodic"
 expectation = "not_applicable"
@@ -450,6 +520,86 @@ boundary = "periodic"
 expectation = "not_applicable"
 summary = 'When $J=0$, reading off the full two-site Pauli coefficients of the periodic sum at $N=3$ together with uniqueness of the Hilbert–Schmidt strict two-site projection forces $u=0$ for every generating bond density $h$. The scope requirement $u\ne0$ fails at every parameter choice.'
 summary_zh = '当 $J=0$ 时，结合 $N=3$ 处周期平移和的全部完整两格点 Pauli 系数以及 Hilbert–Schmidt 严格两格点投影的唯一性，任意生成键密度 $h$ 都迫使 $u=0$ ，从而在每组参数下均违反 $u\ne0$ 的适用范围要求。'
+scientific_status = "explicit_witness"
+
+[[task]]
+model = "SpinHalfNearestNeighbor"
+criterion = "ThreeLocalConservedQuantity"
+condition = "isingMixed"
+boundary = "periodic"
+expectation = "fails"
+summary = 'The bond density with the field on the first site has nonzero strict exchange. Otherwise the family would be a free-spin family, contradicting the absence of higher charges. The verified range bound on this subdomain forces every conserved operator of range at most three to have range at most two on all sufficiently long rings.'
+summary_zh = '把磁场项放在有向键首端，所得键密度的严格交换部分非零。否则链族将等同于自由自旋链，与无高阶守恒量矛盾。该子域已验证的范围上界保证，在所有充分长的周期链上，范围至多为三的守恒算符的范围都至多为二。'
+scientific_status = "explicit_witness"
+
+[[task]]
+model = "SpinHalfNearestNeighbor"
+criterion = "ThreeLocalConservedQuantity"
+condition = "xyInPlaneComponent"
+boundary = "periodic"
+expectation = "fails"
+summary = 'The bond density with the field on the first site has nonzero strict exchange. Otherwise the family would be a free-spin family, contradicting the absence of higher charges. The verified range bound on this subdomain forces every conserved operator of range at most three to have range at most two on all sufficiently long rings.'
+summary_zh = '把磁场项放在有向键首端，所得键密度的严格交换部分非零。否则链族将等同于自由自旋链，与无高阶守恒量矛盾。该子域已验证的范围上界保证，在所有充分长的周期链上，范围至多为三的守恒算符的范围都至多为二。'
+scientific_status = "explicit_witness"
+
+[[task]]
+model = "SpinHalfNearestNeighbor"
+criterion = "ThreeLocalConservedQuantity"
+condition = "xxzOffAxisField"
+boundary = "periodic"
+expectation = "fails"
+summary = 'The bond density with the field on the first site has nonzero strict exchange. Otherwise the family would be a free-spin family, contradicting the absence of higher charges. The verified range bound on this subdomain forces every conserved operator of range at most three to have range at most two on all sufficiently long rings.'
+summary_zh = '把磁场项放在有向键首端，所得键密度的严格交换部分非零。否则链族将等同于自由自旋链，与无高阶守恒量矛盾。该子域已验证的范围上界保证，在所有充分长的周期链上，范围至多为三的守恒算符的范围都至多为二。'
+scientific_status = "explicit_witness"
+
+[[task]]
+model = "SpinHalfNearestNeighbor"
+criterion = "ThreeLocalConservedQuantity"
+condition = "xyzNonzeroField"
+boundary = "periodic"
+expectation = "fails"
+summary = 'The bond density with the field on the first site has nonzero strict exchange. Otherwise the family would be a free-spin family, contradicting the absence of higher charges. The verified range bound on this subdomain forces every conserved operator of range at most three to have range at most two on all sufficiently long rings.'
+summary_zh = '把磁场项放在有向键首端，所得键密度的严格交换部分非零。否则链族将等同于自由自旋链，与无高阶守恒量矛盾。该子域已验证的范围上界保证，在所有充分长的周期链上，范围至多为三的守恒算符的范围都至多为二。'
+scientific_status = "explicit_witness"
+
+[[task]]
+model = "SpinHalfNearestNeighbor"
+criterion = "ThreeLocalConservedQuantity"
+condition = "chiralRankOneInPlaneField"
+boundary = "periodic"
+expectation = "fails"
+summary = 'The bond density with the field on the first site has nonzero strict exchange. Otherwise the family would be a free-spin family, contradicting the absence of higher charges. The verified range bound on this subdomain forces every conserved operator of range at most three to have range at most two on all sufficiently long rings.'
+summary_zh = '把磁场项放在有向键首端，所得键密度的严格交换部分非零。否则链族将等同于自由自旋链，与无高阶守恒量矛盾。该子域已验证的范围上界保证，在所有充分长的周期链上，范围至多为三的守恒算符的范围都至多为二。'
+scientific_status = "explicit_witness"
+
+[[task]]
+model = "SpinHalfNearestNeighbor"
+criterion = "ThreeLocalConservedQuantity"
+condition = "rankTwoDifferentKernels"
+boundary = "periodic"
+expectation = "fails"
+summary = 'The bond density with the field on the first site has nonzero strict exchange. Otherwise the family would be a free-spin family, contradicting the absence of higher charges. The verified range bound on this subdomain forces every conserved operator of range at most three to have range at most two on all sufficiently long rings.'
+summary_zh = '把磁场项放在有向键首端，所得键密度的严格交换部分非零。否则链族将等同于自由自旋链，与无高阶守恒量矛盾。该子域已验证的范围上界保证，在所有充分长的周期链上，范围至多为三的守恒算符的范围都至多为二。'
+scientific_status = "explicit_witness"
+
+[[task]]
+model = "SpinHalfNearestNeighbor"
+criterion = "ThreeLocalConservedQuantity"
+condition = "chiralRankTwoInPlaneField"
+boundary = "periodic"
+expectation = "fails"
+summary = 'The bond density with the field on the first site has nonzero strict exchange. Otherwise the family would be a free-spin family, contradicting the absence of higher charges. The verified range bound on this subdomain forces every conserved operator of range at most three to have range at most two on all sufficiently long rings.'
+summary_zh = '把磁场项放在有向键首端，所得键密度的严格交换部分非零。否则链族将等同于自由自旋链，与无高阶守恒量矛盾。该子域已验证的范围上界保证，在所有充分长的周期链上，范围至多为三的守恒算符的范围都至多为二。'
+scientific_status = "explicit_witness"
+
+[[task]]
+model = "SpinHalfNearestNeighbor"
+criterion = "ThreeLocalConservedQuantity"
+condition = "chiralFullRankNonaxial"
+boundary = "periodic"
+expectation = "fails"
+summary = 'The bond density with the field on the first site has nonzero strict exchange. Otherwise the family would be a free-spin family, contradicting the absence of higher charges. The verified range bound on this subdomain forces every conserved operator of range at most three to have range at most two on all sufficiently long rings.'
+summary_zh = '把磁场项放在有向键首端，所得键密度的严格交换部分非零。否则链族将等同于自由自旋链，与无高阶守恒量矛盾。该子域已验证的范围上界保证，在所有充分长的周期链上，范围至多为三的守恒算符的范围都至多为二。'
 scientific_status = "explicit_witness"
 
 [[task]]
