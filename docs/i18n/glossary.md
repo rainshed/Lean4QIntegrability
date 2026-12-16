@@ -66,6 +66,9 @@ The format checks read these lines, so they must have exactly this form.
 | bilingual scope | 双语范围 | |
 | fingerprint | 指纹 | |
 | contributor; maintainer | 贡献者；维护者 | |
+| benchmark | benchmark | Left untranslated. 不翻译。 |
+| problem; solution; environment (of the benchmark) | 题目；解答；环境 | |
+| judge (of the benchmark) | 裁判脚本 | `benchmark/judge.py`. The verb is 判定. 动词用「判定」。 |
 
 ## Mathematical vocabulary · 数学用词
 
