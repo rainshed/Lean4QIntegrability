@@ -1,16 +1,15 @@
-"""Judge one submission to a benchmark problem (Python 3.11+).
+"""Judge one solution to a benchmark problem (Python 3.11+).
 
-The submission is one Lean file that proves `submission`.  It is compiled in the
-environment that benchmark/build.py wrote, where no proof of the repository can
-be imported, and exported.  The export then goes to verifier/check.py in this
+A solution is a file `Submission.lean` that proves `submission`, with any modules
+of its own under `Submission/`.  The judge writes a workspace of its own from the
+environment that benchmark/build.py wrote, puts only those files into it, and
+builds and exports them there, in a sandbox without network access that can
+write nowhere else.  The export then goes to verifier/check.py in this
 repository, which compares it with the proposition it generates itself, checks
 its axioms and replays it in the kernel.  The verdict is the verifier's: this
 script decides nothing about what counts as proved.
 
-Compiling a Lean file runs the code it holds.  Judge a submission you do not
-trust in a sandbox.
-
-Exit status: 0 verified, 1 rejected, 2 the submission could not be judged.
+Exit status: 0 verified, 1 rejected, 2 the solution could not be judged.
 """
 
 import argparse
@@ -24,14 +23,16 @@ import tempfile
 from pathlib import Path
 
 import build
+import sandbox
 
 ROOT = build.ROOT
+SOLUTION = build.SOLUTION
 # How much of a tool's output a verdict keeps.
 TAIL = 4000
 
 
 class Unjudged(Exception):
-    """The judge could not start: the fault is in its setup, not in the submission."""
+    """The judge could not do its work: the fault is in its setup, not in the solution."""
 
 
 def tail(text):
@@ -61,7 +62,7 @@ def check_environment(environment, problem):
     """The environment must state the problem from the sources this repository has now.
 
     The verifier would reject a proof of a changed statement anyway.  This says why
-    before the submission is compiled.
+    before the solution is compiled.
     """
     here = build.statement_digest(problem["statement"], problem["module"], ROOT)
     there = build.statement_digest(problem["statement"], problem["module"], environment)
@@ -74,13 +75,43 @@ def check_environment(environment, problem):
         raise Unjudged(f"run `lake exe cache get` in {environment} first")
 
 
-def judge(target, submission, environment, self_test=False, timeout=None):
+def solution_files(solution):
+    """{path in the workspace: file}: `Submission.lean` and the Lean files under `Submission/`.
+
+    A single Lean file is taken as `Submission.lean`.  Nothing else of a solution
+    is read, and a symbolic link is not followed.
+    """
+    if solution.is_file():
+        return {Path(f"{SOLUTION}.lean"): solution}
+    files = {}
+    main = solution / f"{SOLUTION}.lean"
+    if main.is_file() and not main.is_symlink():
+        files[Path(f"{SOLUTION}.lean")] = main
+    modules = solution / SOLUTION
+    if modules.is_dir() and not modules.is_symlink():
+        for path in sorted(modules.rglob("*.lean")):
+            inside = path.relative_to(solution)
+            linked = any((solution / parent).is_symlink() for parent in inside.parents)
+            if path.is_file() and not path.is_symlink() and not linked:
+                files[inside] = path
+    return files
+
+
+def solution_digest(files):
+    """One hash of a solution: of the names and the contents of its files."""
+    lines = [f"{name} {build.digest(path.read_bytes())}" for name, path in sorted(files.items())]
+    return hashlib.sha256("\n".join(lines).encode()).hexdigest()
+
+
+def judge(target, solution, environment, *, sandboxed=True, self_test=False, timeout=None):
     problem = problem_of(environment, target)
     check_environment(environment, problem)
+    files = solution_files(solution)
     verdict = {
         "target": target,
         "statement_sha256": problem["statement_sha256"],
-        "submission_sha256": hashlib.sha256(submission.read_bytes()).hexdigest(),
+        "solution_sha256": solution_digest(files),
+        "sandboxed": sandboxed,
     }
 
     def rejected(stage, detail):
@@ -92,6 +123,14 @@ def judge(target, submission, environment, self_test=False, timeout=None):
             "detail": tail(detail),
         }
 
+    if Path(f"{SOLUTION}.lean") not in files:
+        return rejected("no_submission", f"the solution holds no {SOLUTION}.lean")
+    if sandboxed and not sandbox.works():
+        raise Unjudged(
+            "a solution is compiled in a sandbox, and this system has none that works: "
+            "macOS needs sandbox-exec, Linux needs bwrap. --no-sandbox compiles without one; "
+            "use it only for solutions you trust"
+        )
     lake = shutil.which("lake") or str(Path.home() / ".elan/bin/lake")
     capture = lambda args, **kw: subprocess.run(
         args, check=False, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, **kw
@@ -99,40 +138,42 @@ def judge(target, submission, environment, self_test=False, timeout=None):
     built = capture([lake, "build", problem["module"]], cwd=environment)
     if built.returncode:
         raise Unjudged(f"the environment does not build:\n{tail(built.stdout)}")
-    lean_bin = Path(
-        capture([lake, "env", "lean", "--print-prefix"], cwd=environment).stdout.strip()
-    ) / "bin"
-    search = capture([lake, "env", "printenv", "LEAN_PATH"], cwd=environment).stdout.strip()
     with tempfile.TemporaryDirectory(prefix="qintegrability-judge-") as directory:
-        work = Path(directory)
-        env = dict(
-            os.environ,
-            PATH=f"{lean_bin}{os.pathsep}{os.environ.get('PATH', '')}",
-            LEAN_PATH=f"{work}{os.pathsep}{search}",
-            LEAN_ABORT_ON_PANIC="1",
-        )
-        shutil.copyfile(submission, work / "Submission.lean")
+        work = Path(os.path.realpath(directory))
+        workspace = work / "workspace"
+        build.write_workspace(workspace, environment)
+        # The configuration is the judge's own, whatever the environment has become.
+        (workspace / "lakefile.toml").write_text(build.lakefile())
+        for inside, path in files.items():
+            (workspace / inside).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(path, workspace / inside)
+        (work / "tmp").mkdir()
+        env = dict(os.environ, TMPDIR=str(work / "tmp"), LEAN_ABORT_ON_PANIC="1")
+        # What runs on the solution runs here: without network, writing only to `work`.
+        guard = (lambda args: sandbox.wrap(args, writable=[work])) if sandboxed else list
         try:
             compiled = capture(
-                [lean_bin / "lean", "-o", "Submission.olean", "Submission.lean"],
-                env=env,
-                cwd=work,
-                timeout=timeout,
+                guard([lake, "build", SOLUTION]), cwd=workspace, env=env, timeout=timeout
             )
         except subprocess.TimeoutExpired:
-            return rejected("compile", f"the submission did not compile within {timeout} seconds")
+            return rejected("compile", f"error: the solution did not compile within {timeout} seconds")
         if compiled.returncode:
             return rejected("compile", compiled.stdout)
+        lean_bin = Path(
+            capture([lake, "env", "lean", "--print-prefix"], cwd=workspace).stdout.strip()
+        ) / "bin"
+        search = capture([lake, "env", "printenv", "LEAN_PATH"], cwd=workspace).stdout.strip()
+        env.update(PATH=f"{lean_bin}{os.pathsep}{env.get('PATH', '')}", LEAN_PATH=search)
         # The constants to export are the verifier's to name.
         names = capture(
             [lean_bin / "lean", "--run", str(ROOT / "verifier/Compare.lean"), "targets"], env=env
         )
         if names.returncode:
             raise Unjudged(f"the verifier did not name its targets:\n{tail(names.stdout)}")
-        export = work / "Submission.ndjson"
+        export = work / f"{SOLUTION}.ndjson"
         with export.open("w") as stream:
             exported = subprocess.run(
-                [lean_bin / "leanexport", "Submission", "--", *names.stdout.split()],
+                guard([lean_bin / "leanexport", SOLUTION, "--", *names.stdout.split()]),
                 env=env,
                 cwd=work,
                 check=False,
@@ -158,23 +199,31 @@ def judge(target, submission, environment, self_test=False, timeout=None):
 def main():
     cli = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     cli.add_argument("target", help="the id of the problem")
-    cli.add_argument("submission", type=Path, help="one Lean file that proves `submission`")
+    cli.add_argument(
+        "solution", type=Path,
+        help="a directory with Submission.lean and optionally Submission/, or one Lean file",
+    )
     cli.add_argument(
         "--environment", type=Path, required=True,
         help="the environment written by benchmark/build.py, with the mathlib cache fetched",
     )
     cli.add_argument(
+        "--no-sandbox", action="store_true",
+        help="compile the solution without a sandbox: only for a solution you trust",
+    )
+    cli.add_argument(
         "--self-test", action="store_true",
         help="also have the verifier reject a placeholder, an unreviewed axiom and a changed target",
     )
-    cli.add_argument("--timeout", type=float, help="seconds the submission may take to compile")
+    cli.add_argument("--timeout", type=float, help="seconds the solution may take to compile")
     cli.add_argument("--output", type=Path, help="write the verdict as JSON")
     options = cli.parse_args()
     try:
         verdict = judge(
             options.target,
-            options.submission.resolve(),
+            options.solution.resolve(),
             options.environment.resolve(),
+            sandboxed=not options.no_sandbox,
             self_test=options.self_test,
             timeout=options.timeout,
         )

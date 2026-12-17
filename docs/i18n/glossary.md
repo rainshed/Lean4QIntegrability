@@ -69,6 +69,10 @@ The format checks read these lines, so they must have exactly this form.
 | benchmark | benchmark | Left untranslated. 不翻译。 |
 | problem; solution; environment (of the benchmark) | 题目；解答；环境 | |
 | judge (of the benchmark) | 裁判脚本 | `benchmark/judge.py`. The verb is 判定. 动词用「判定」。 |
+| prover; trial; run (of the benchmark) | 证明者；试验；运行 | |
+| harness; agent; token | harness；agent；token | Left untranslated. 不翻译。 |
+| time limit; wall-clock time | 时限；墙钟时间 | |
+| sandbox; workspace | 沙箱；工作区 | |
 
 ## Mathematical vocabulary · 数学用词
 

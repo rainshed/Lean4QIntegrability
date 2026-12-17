@@ -77,7 +77,7 @@ class Environment(unittest.TestCase):
         self.assertEqual(written.get("require"), original.get("require"))
         self.assertEqual(
             [library["globs"] for library in written["lean_lib"]],
-            [[f"{build.PACKAGE}.+"], ["Problems.+"]],
+            [[f"{build.PACKAGE}.+"], ["Problems.+"], ["Submission", "Submission.+"]],
         )
 
     def test_the_challenge_is_the_one_the_verifier_builds(self):
@@ -114,6 +114,48 @@ class Environment(unittest.TestCase):
         self.assertFalse((out / "Problems/Stale.lean").exists())
         self.assertTrue((out / "Problems/A.lean").exists())
         self.assertTrue(build.source(f"{p}.Tasks.T", out).exists())
+
+
+class Workspace(unittest.TestCase):
+    def setUp(self):
+        p = build.PACKAGE
+        self.directory, root = tree({f"{p}.Tasks.T": "def t := 1\n"})
+        self.addCleanup(self.directory.cleanup)
+        self.environment = root
+        for name in ("lean-toolchain", "lake-manifest.json", "lakefile.toml"):
+            (root / name).write_text("{}\n")
+        (root / ".lake/packages/mathlib").mkdir(parents=True)
+        (root / ".lake/build/lib").mkdir(parents=True)
+        (root / ".lake/build/lib/T.olean").write_text("built")
+        self.problem = {"id": "A", "module": f"{p}.Tasks.T", "statement": "Tasks.T.s"}
+
+    def test_a_workspace_states_the_problem_and_shares_only_the_packages(self):
+        workspace = self.environment / "w"
+        build.write_workspace(workspace, self.environment, self.problem)
+        self.assertIn("theorem submission : Tasks.T.s := by sorry", (workspace / "Submission.lean").read_text())
+        self.assertIn(build.CANARY, (workspace / "Submission.lean").read_text())
+        self.assertTrue((workspace / "Submission").is_dir())
+        self.assertTrue((workspace / ".lake/packages").is_symlink())
+        self.assertFalse((workspace / ".lake/build").is_symlink())
+        self.assertEqual((workspace / ".lake/build/lib/T.olean").read_text(), "built")
+        self.assertFalse((workspace / "Problems").exists())
+        self.assertFalse((workspace / "problems.json").exists())
+
+    def test_the_judge_reads_only_the_lean_files_of_a_solution(self):
+        solution = self.environment / "s"
+        (solution / "Submission/Deep").mkdir(parents=True)
+        (solution / "Submission.lean").write_text("theorem submission : True := trivial\n")
+        (solution / "Submission/Deep/H.lean").write_text("-- helper\n")
+        (solution / "Submission/notes.txt").write_text("not Lean\n")
+        (solution / "lakefile.toml").write_text("# not the judge's\n")
+        (solution / "Submission/Linked.lean").symlink_to(self.environment / "lakefile.toml")
+        files = judge.solution_files(solution)
+        self.assertEqual(
+            sorted(map(str, files)), ["Submission.lean", "Submission/Deep/H.lean"]
+        )
+        single = judge.solution_files(solution / "Submission/Deep/H.lean")
+        self.assertEqual(list(map(str, single)), ["Submission.lean"])
+        self.assertNotEqual(judge.solution_digest(files), judge.solution_digest(single))
 
 
 class Reason(unittest.TestCase):
