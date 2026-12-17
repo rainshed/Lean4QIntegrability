@@ -13,6 +13,9 @@ namespace openFree
 nonrec abbrev chiralFullRankAxial : Prop :=
   FailsClaim SpinHalfNearestNeighbor.openFree NoHigherLocalCharges.openFree SpinHalfNearestNeighbor.chiralFullRankAxial
 
+nonrec abbrev chiralFullRankNonaxial : Prop :=
+  Claim SpinHalfNearestNeighbor.openFree NoHigherLocalCharges.openFree SpinHalfNearestNeighbor.chiralFullRankNonaxial
+
 nonrec abbrev chiralPlanarNormalField : Prop :=
   FailsClaim SpinHalfNearestNeighbor.openFree NoHigherLocalCharges.openFree SpinHalfNearestNeighbor.chiralPlanarNormalField
 
@@ -25,8 +28,14 @@ nonrec abbrev freeSpins : Prop :=
 nonrec abbrev isingLongitudinal : Prop :=
   FailsClaim SpinHalfNearestNeighbor.openFree NoHigherLocalCharges.openFree SpinHalfNearestNeighbor.isingLongitudinal
 
+nonrec abbrev isingMixed : Prop :=
+  Claim SpinHalfNearestNeighbor.openFree NoHigherLocalCharges.openFree SpinHalfNearestNeighbor.isingMixed
+
 nonrec abbrev isingTransverse : Prop :=
   FailsClaim SpinHalfNearestNeighbor.openFree NoHigherLocalCharges.openFree SpinHalfNearestNeighbor.isingTransverse
+
+nonrec abbrev rankTwoDifferentKernels : Prop :=
+  Claim SpinHalfNearestNeighbor.openFree NoHigherLocalCharges.openFree SpinHalfNearestNeighbor.rankTwoDifferentKernels
 
 nonrec abbrev xxx : Prop :=
   FailsClaim SpinHalfNearestNeighbor.openFree NoHigherLocalCharges.openFree SpinHalfNearestNeighbor.xxx
@@ -34,11 +43,17 @@ nonrec abbrev xxx : Prop :=
 nonrec abbrev xxzAxialField : Prop :=
   FailsClaim SpinHalfNearestNeighbor.openFree NoHigherLocalCharges.openFree SpinHalfNearestNeighbor.xxzAxialField
 
+nonrec abbrev xxzOffAxisField : Prop :=
+  Claim SpinHalfNearestNeighbor.openFree NoHigherLocalCharges.openFree SpinHalfNearestNeighbor.xxzOffAxisField
+
 nonrec abbrev xyInPlaneComponent : Prop :=
   Claim SpinHalfNearestNeighbor.openFree NoHigherLocalCharges.openFree SpinHalfNearestNeighbor.xyInPlaneComponent
 
 nonrec abbrev xyNormalField : Prop :=
   FailsClaim SpinHalfNearestNeighbor.openFree NoHigherLocalCharges.openFree SpinHalfNearestNeighbor.xyNormalField
+
+nonrec abbrev xyzNonzeroField : Prop :=
+  Claim SpinHalfNearestNeighbor.openFree NoHigherLocalCharges.openFree SpinHalfNearestNeighbor.xyzNonzeroField
 
 nonrec abbrev xyzZeroField : Prop :=
   FailsClaim SpinHalfNearestNeighbor.openFree NoHigherLocalCharges.openFree SpinHalfNearestNeighbor.xyzZeroField
