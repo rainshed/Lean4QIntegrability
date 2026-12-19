@@ -541,3 +541,38 @@ jobs:
       - id: second-deployment
         if: steps.deployment.outcome == 'failure'
         uses: actions/deploy-pages@v4
+  # After each push to the default branch, build the benchmark, then check that its
+  # environment builds and that every problem file compiles. The list of problems and
+  # the environment are artifacts of the run and are never committed. The benchmark
+  # reads the repository and nothing in the repository reads the benchmark, so
+  # merge-gate does not wait for this job and no pull request runs it. A fork does
+  # not run it either. benchmark/README.md
+  benchmark:
+    if: github.event_name == 'push' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && !github.event.repository.fork
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      # The whole history: the day a problem was first verified is read from it.
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python3 -m unittest discover -s benchmark -p "test_*.py"
+      - name: Build the list of problems and the environment
+        run: python3 benchmark/build.py --output benchmark-build --archive
+      # Installs the pinned toolchain and fetches the mathlib cache in the environment,
+      # then builds the statements and the problems there.
+      - uses: leanprover/lean-action@v1
+        with:
+          lake-package-directory: benchmark-build/environment
+          build-args: "Lean4QIntegrability Problems"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: benchmark
+          path: |
+            benchmark-build/problems.json
+            benchmark-build/environment.tar.gz

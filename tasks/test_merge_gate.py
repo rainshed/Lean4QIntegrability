@@ -13,9 +13,10 @@ from merge_gate import SCOPED, refusals
 
 WORKFLOW = Path(__file__).resolve().parents[1] / ".github/workflows/status.yml"
 GATE = "merge-gate"
-# The jobs that publish after a merge: one writes the status pages to the default
-# branch, the other deploys the results site. No pull request runs them.
-AFTER_MERGE = {"publish-status", "publish-site"}
+# The jobs that run after a merge: one writes the status pages to the default
+# branch, one deploys the results site, and one builds the benchmark, which nothing
+# in the repository reads. No pull request runs them.
+AFTER_MERGE = {"publish-status", "publish-site", "benchmark"}
 ALWAYS = ("status", "relations")
 
 

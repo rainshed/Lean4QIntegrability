@@ -16,7 +16,7 @@ A different person can take each step, and you are welcome to do just one.
 
 - **You know the literature on a model or a criterion.** Write its specification, or register an expected result. Neither requires writing Lean.
 - **You write Lean.** Formalize an existing specification, or prove a generated proposition.
-- **You use AI proving tools.** A generated proposition can serve directly as a proof target. Proofs submitted by people and by agents are verified to the same standard.
+- **You use AI proving tools.** A generated proposition can serve directly as a proof target. Proofs submitted by people and by agents are verified to the same standard. To measure a prover, use the [benchmark](benchmark/README.md): its problems are the verified propositions, stated without the existing proofs.
 
 The [contributing guide](CONTRIBUTING.md) points you to the one guide you need for each kind of contribution. The [status page](STATUS.md) lists the work that is open at each step.
 
