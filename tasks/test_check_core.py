@@ -1,8 +1,10 @@
 """Regression tests for the Core interface snapshot, cited Lean names and receipt replay."""
 
 import contextlib
+import hashlib
 import importlib.util
 import io
+import json
 import subprocess
 import tempfile
 import unittest
@@ -10,6 +12,7 @@ from pathlib import Path
 from unittest import mock
 
 import check_core
+import relation_baseline
 from check_core import (
     affects_proofs,
     cited_names,
@@ -323,6 +326,229 @@ PROVED = {
 }
 
 
+class ReconciliationTests(unittest.TestCase):
+    def setUp(self):
+        self.before = {
+            "summary": {}, "paths": {},
+            "targets": {
+                "T": {"category": "registered", "proposition": "Claim M C P"},
+                "Open": {"category": "registered"},
+            },
+            "proofs": {"T": {"source": "registered"}},
+            "receipts": {"T": {"target": "T", "challenge_sha256": "a" * 64}},
+        }
+        self.replay = {
+            "mode": "replay", "status": "passed", "base": None, "dirty": False,
+            "commit": "head", "tree": "tree", "proved": 1, "selected": ["T"],
+            "deferred": [], "failed": [], "missing": [], "not_run": [], "orphans": [],
+            "results": {"T": {"matched": True}},
+        }
+
+    def test_inventory_keeps_the_unproved_and_separates_migrations_from_new_corollaries(self):
+        after = self.before | {
+            "targets": self.before["targets"] | {"U": {"category": "corollary"}},
+            "proofs": {"T": {"source": "composed"}, "U": {"source": "composed"}},
+            "receipts": self.before["receipts"] | {"U": {"target": "U", "challenge_sha256": "b" * 64}},
+        }
+        report = relation_baseline.reconcile(self.before, after)
+        self.assertEqual(report["status"], "inventory")
+        self.assertEqual(report["migrations"], ["T"])
+        self.assertEqual(report["new_corollaries"], ["U"])
+        self.assertIsNone(report["targets"]["Open"]["after"])
+        self.assertIsNone(report["targets"]["T"]["matched"])
+
+    def test_changed_propositions_and_losses_block_release_even_if_counts_match(self):
+        after = self.before | {
+            "targets": {"T": {"category": "registered", "proposition": "Claim M C Q"},
+                        "New": {"category": "registered"}},
+            "receipts": {"New": {"target": "New", "challenge_sha256": "c" * 64}},
+        }
+        report = relation_baseline.reconcile(self.before, after)
+        self.assertEqual(report["status"], "failed")
+        self.assertEqual(report["problems"], {
+            "changed_targets": ["T"], "lost_targets": ["Open"], "lost_receipts": ["T"],
+            "missing_receipts": ["T"], "orphan_receipts": ["New"],
+        })
+        after = self.before | {"receipts": {"T": {"target": "U", "challenge_sha256": "b" * 64}}}
+        problems = relation_baseline.reconcile(self.before, after)["problems"]
+        self.assertEqual(problems, {"changed_challenges": ["T"], "wrong_receipt_target": ["T"]})
+
+    def test_only_a_complete_replay_of_the_current_clean_revision_counts(self):
+        def check(**updates):
+            return relation_baseline.reconcile(
+                self.before, self.before, self.replay | updates, commit="head", tree="tree"
+            )
+
+        self.assertEqual(check()["status"], "reconciled")
+        for field, value in [
+            ("mode", "plan"), ("status", "partial"), ("commit", "old"), ("tree", "old"),
+            ("base", "old"), ("dirty", True), ("proved", 2), ("selected", []),
+            ("selected", ["T", "T"]), ("selected", ["U"]), ("results", {}),
+            ("results", {"U": {"matched": True}}), ("results", {"T": {"matched": False}}),
+            ("results", {"T": {}}), ("failed", ["T"]), ("deferred", ["T"]),
+            ("missing", ["T"]), ("orphans", ["T"]), ("not_run", ["T"]),
+        ]:
+            with self.subTest(field=field, value=value):
+                report = check(**{field: value})
+                self.assertEqual(report["status"], "failed")
+                self.assertTrue(report["problems"]["replay"])
+
+
+class ReceiptMetadataTests(unittest.TestCase):
+    def setUp(self):
+        self.root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.results = self.root / check_core.RESULTS
+        self.results.mkdir(parents=True)
+        (self.root / "lean-toolchain").write_text("lean\n")
+        (self.root / "lake-manifest.json").write_bytes(b"{}\n")
+        self.targets = {}
+        self.generated = {
+            "T": {
+                "statement": "Tasks.T",
+                "module": P + "Tasks.T",
+                "proof": "imply (@a) (@r)",
+                "proof_modules": ["A", "R"],
+                "derived": {"from": "A", "relation": "R"},
+            }
+        }
+        self.receipt = {
+            "target": "T",
+            "status": "verified",
+            "statement": "Tasks.T",
+            "proof": "imply (@a) (@r)",
+            "proof_module": ["A", "R"],
+            "derived": {"from": "A", "relation": "R"},
+            "toolchain": "lean",
+            "manifest_sha256": hashlib.sha256(b"{}\n").hexdigest(),
+            "challenge_sha256": "a" * 64,
+            "proof_sha256": "b" * 64,
+            "rejected_controls": [
+                "sorryAx",
+                "unreviewedAssumption",
+                "changed_statement",
+            ],
+        }
+        self.path = self.results / "T.json"
+        self.enterContext(mock.patch.object(check_core, "ROOT", self.root))
+        self.enterContext(
+            mock.patch.object(check_core, "proof_targets", return_value=self.targets)
+        )
+        self.enterContext(
+            mock.patch.object(
+                check_core, "generated_targets", return_value=self.generated
+            )
+        )
+
+    def check(self, **changes):
+        self.path.write_text(json.dumps(dict(self.receipt, **changes)))
+        return list(check_core.receipt_metadata_problems())
+
+    def test_baseline_compares_selected_proof_and_stored_receipt_independently(self):
+        def snapshot():
+            return {
+                "proofs": relation_baseline.proofs(self.targets, self.generated),
+                "receipts": relation_baseline.receipts(self.root),
+            }
+
+        self.check(seconds=1)
+        before = snapshot()
+        proof = before["proofs"]["T"]
+        self.assertEqual(proof["source"], "composed")
+        self.assertEqual(proof["derived"], {"from": "A", "relation": "R"})
+        self.assertEqual(proof["imports"], [P + "Tasks.T", "A", "R"])
+        self.check(seconds=100)
+        self.assertEqual(relation_baseline.compare(before, snapshot()), {})
+
+        self.targets["T"] = {"proof": "@hand", "proof_module": "Hand"}
+        delta = relation_baseline.compare(before, snapshot())
+        self.assertEqual(set(delta), {"proofs"})
+        self.assertEqual(
+            delta["proofs"]["changed"]["T"]["after"],
+            {"source": "registered", "proof": "@hand", "imports": [P + "Tasks.T", "Hand"]},
+        )
+        self.check(proof_sha256="c" * 64)
+        changes = relation_baseline.compare(before, snapshot())["receipts"]["changed"]["T"]
+        self.assertEqual(changes["after"]["proof_sha256"], "c" * 64)
+        self.assertEqual(changes["after"]["challenge_sha256"], "a" * 64)
+        self.path.rename(self.results / "Orphan.json")
+        moved = relation_baseline.compare(before, snapshot())["receipts"]
+        self.assertEqual(list(moved["removed"]), ["T"])
+        self.assertEqual(list(moved["added"]), ["Orphan"])
+
+    def test_a_new_premise_changes_the_proof_of_an_existing_corollary(self):
+        # As in PRs 239 and 241, an unedited receipt names yesterday's proof.
+        (problem,) = self.check(
+            proof="imply (@old) (@oldRelation)", proof_module=["Old"]
+        )
+        self.assertIn("T.json: check proof, proof_module", problem)
+        self.assertIn("from A via R", problem)
+
+    def test_ordered_dependencies_are_bound_by_preflight_and_replay(self):
+        via = self.generated["T"]["derived"] | {"dependencies": ["A", "R", "S", "D"]}
+        self.generated["T"]["derived"] = via
+        self.assertEqual(self.check(derived=via), [])
+        wrong = via | {"dependencies": ["A", "R", "D", "S"]}
+        [problem] = self.check(derived=wrong)
+        self.assertIn("check derived", problem)
+        self.assertEqual(receipt_differences(
+            self.receipt, self.receipt | {"proof_module": ["A", "S"], "derived": via}
+        ), ["proof_module", "derived"])
+
+    def test_a_registered_proof_takes_precedence_and_keeps_its_at_sign(self):
+        self.targets["T"] = {"proof": "@hand", "proof_module": "Hand"}
+        [problem] = self.check(proof="@hand", proof_module="Hand")
+        self.assertIn("check derived", problem)
+        del self.receipt["derived"]
+        self.assertEqual(self.check(proof="@hand", proof_module="Hand"), [])
+        (problem,) = self.check(proof="hand", proof_module="Hand")
+        self.assertIn("verifier/targets/T.toml", problem)
+        self.generated.clear()
+        del self.receipt["statement"]  # Explicit targets have no generated fields.
+        self.assertEqual(self.check(proof="@hand", proof_module="Hand"), [])
+
+    def test_each_field_and_malformed_digests_are_reported(self):
+        for key in self.receipt:
+            with self.subTest(field=key):
+                (problem,) = self.check(**{key: None})
+                self.assertIn(f"check {key} (", problem)
+        (problem,) = self.check(challenge_sha256="a" * 63, proof_sha256="z" * 64)
+        self.assertIn("challenge_sha256, proof_sha256", problem)
+
+    def test_only_replay_can_check_the_value_of_a_proof_digest(self):
+        changed = dict(self.receipt, seconds=1, proof_sha256="c" * 64)
+        self.assertEqual(self.check(**changed), [])
+        self.assertEqual(receipt_differences(self.receipt, changed), ["proof_sha256"])
+
+    def test_report_all_missing_orphan_and_broken_files(self):
+        (self.results / "Orphan.json").write_text("{}")
+        self.generated["Missing"] = self.generated["T"]
+        for text in ("{", "[]"):
+            with self.subTest(text=text):
+                self.path.write_text(text)
+                problems = sorted(check_core.receipt_metadata_problems())
+                self.assertEqual(
+                    [p.split(":")[0] for p in problems],
+                    [
+                        "catalog/results/" + name + ".json"
+                        for name in ("Missing", "Orphan", "T")
+                    ],
+                )
+
+    def test_cli_never_starts_lean_or_rewrites_receipts(self):
+        for proof, status in ((self.receipt["proof"], 0), ("old", 1)):
+            self.check(proof=proof)
+            before = self.path.read_bytes()
+            with (
+                mock.patch("sys.argv", ["check_core.py", "--check-receipt-metadata"]),
+                mock.patch.object(check_core.subprocess, "run") as run,
+                contextlib.redirect_stdout(io.StringIO()),
+                contextlib.redirect_stderr(io.StringIO()),
+            ):
+                self.assertEqual(check_core.main(), status)
+                run.assert_not_called()
+                self.assertEqual(self.path.read_bytes(), before)
+
+
 class ReachedReceiptTests(unittest.TestCase):
     """Which receipts a change replays."""
 
@@ -378,6 +604,9 @@ class ReachedReceiptTests(unittest.TestCase):
             "lean-toolchain",
             "lake-manifest.json",
             "tasks/generate.py",
+            "tasks/proof_graph.py",
+            "tasks/scoped.py",
+            "tasks/relations.py",
             "verifier/check.py",
             "verifier/Compare.lean",
         ):
@@ -576,6 +805,7 @@ class VerifierTargetTests(unittest.TestCase):
         spec.loader.exec_module(module)
         cls.merge_targets = staticmethod(module.merge_targets)
         cls.solution_imports = staticmethod(module.solution_imports)
+        cls.statement_imports = staticmethod(module.statement_imports)
 
     def test_generated_targets_reject_statement_context_overrides(self):
         generated = {"T": {"module": P + "Tasks.T", "statement": "Tasks.T.prop"}}
@@ -620,6 +850,21 @@ class VerifierTargetTests(unittest.TestCase):
         self.assertEqual(merged["C"]["proof_module"], [P + "Results.A"])
         self.assertEqual(merged["E"]["additional_import"], P + "Knowledge.K")
         self.assertEqual(merged["E"]["open"], ["Extra"])
+
+    def test_registered_composition_and_manual_override_share_only_the_challenge(self):
+        claim = P + "Tasks.T"
+        generated = {"T": {
+            "module": claim, "statement": "Tasks.T", "scientific_status": "conjecture",
+            "proof": "composed", "proof_modules": ["A", "R", "Scope"],
+            "derived": {"from": "A", "relation": "R", "dependencies": ["A", "R", "S"]},
+        }}
+        manual = {"proof": "hand", "proof_module": "Hand"}
+        for entries in ({}, {"T": manual}):
+            merged = self.merge_targets(entries, generated)["T"]
+            self.assertEqual(self.statement_imports(merged), [claim])
+            self.assertEqual(merged["proof"], "hand" if entries else "composed")
+            self.assertEqual(merged.get("derived"), None if entries else generated["T"]["derived"])
+            self.assertEqual(self.solution_imports(merged), proofs(entries, generated)["T"])
 
     def test_a_composed_proof_is_exported_with_the_module_of_its_statement(self):
         # A corollary under another criterion: its premises are a result under the first

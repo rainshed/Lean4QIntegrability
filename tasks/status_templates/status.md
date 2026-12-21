@@ -58,6 +58,12 @@ The model or criterion has a Lean formalization that covers only some of its bou
 
 {boundaries}
 
+### Relations awaiting formalization
+
+Supply the missing Lean declarations or registration details so the generator can state each relation as a proposition. [Model specialization guide](tasks/registry/specializations.md) · [Criterion relations](catalog/knowledge/README.md#relations-between-criteria)
+
+{waiting_relations}
+
 ### Propositions awaiting proof
 
 These Lean propositions have been generated and await proofs. They include the propositions of relations and of corollaries. [Submit a proof](Lean4QIntegrability/Results/README.md)
@@ -112,9 +118,15 @@ Each registered relation has a Lean proposition of its own, proved and verified 
 
 ### Conclusions carried by relations
 
-Each row is a conclusion that a registered relation carries from a final expected result. A conclusion that needs nothing else is a corollary: when no expected result is registered for the same proposition, the proposition is generated, and once both premises have registered proofs the generator writes its proof, which needs a verification receipt like a registered proof. A conclusion that needs something else states no proposition. [How relations carry conclusions](tasks/registry/relations/README.md)
+Each row is a conclusion that a registered relation carries from a final expected result. When the conclusion is unregistered, a specialization or a forward implication without an explicit domain or extra hypotheses can generate a corollary. A cover requires proofs of containment and of the exclusions on the entire subdomain before it can generate a corollary. Every composed proof needs its own verification receipt. [How relations carry conclusions](tasks/registry/relations/README.md)
 
 {derived}
+
+### Candidate proof paths
+
+Each row checks one route independently, including routes to unstated targets. A blocked route has a counterexample to a required premise. It gives no verdict for the whole subdomain. A path with all proof terms can still conflict with the stated value. A proved contradiction requires matching verification records for both sides and every premise. These diagnostics leave verification progress and result counts unchanged. Run `python3 tasks/explain.py TARGET --json` for the full chain. CI replays the records to check export digests.
+
+{paths}
 
 ## Auxiliary theorems
 

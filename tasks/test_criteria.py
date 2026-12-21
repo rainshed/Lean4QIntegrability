@@ -4,15 +4,27 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+import check_relations
 import expected_results
 import generate
+import proof_graph
 import references
+import relation_baseline
+import results_site
 import status
 from catalog_paths import specs
 
 
 MODEL_MODULE = "Lean4QIntegrability.Models.M.Conditions"
 MODEL_FILES = "Lean4QIntegrability/Models/M"
+
+
+def status_and_open_work(language):
+    """Keep the tables below Open work from satisfying checks on its lists."""
+    page = status.render(status.collect(language), language)
+    title = "## 下一步可以做什么" if language == "zh" else "## Open work"
+    start = page.index(title)
+    return page, page[start : page.index("\n## ", start)].strip()
 
 
 def write_model(root, basic, conditions, imports=True):
@@ -98,16 +110,11 @@ class CriterionCatalogTests(unittest.TestCase):
             with self.subTest(language=language):
                 title = "## 下一步可以做什么" if language == "zh" else "## Open work"
 
-                def section():
-                    page = status.render(status.collect(language), language)
-                    start = page.index(title)
-                    return page, page[start : page.index("\n## ", start)].strip()
-
                 (self.criteria / "A.md").unlink(missing_ok=True)
-                self.assertEqual(section()[1], f"{title}\n\n{nothing}")
+                self.assertEqual(status_and_open_work(language)[1], f"{title}\n\n{nothing}")
                 # One draft opens its own list and no other.
                 self.write_spec("A", ". Label: integrable. An example.")
-                page, section = section()
+                page, section = status_and_open_work(language)
                 self.assertEqual(section.count("\n### "), 1)
                 self.assertIn(heading, section)
                 self.assertIn("- [A](catalog/criteria/A.md)", section)
@@ -720,6 +727,15 @@ class ExpectedResultTests(unittest.TestCase):
         claim = self.claim(other)
         self.assertEqual((claim["stage"], claim["statement"]), ("stated", "Tasks.M.C.openFree.all"))
 
+    def test_a_split_statement_links_to_its_boundary_module(self):
+        self.formalize({"periodic": "M.model"}, {"periodic": "C.criterion"})
+        with patch.object(generate, "SPLIT_BOUNDARIES", {("M", "C")}):
+            claim = self.claim(ENTRY)
+            files, index = generate.render()
+        self.assertEqual(claim["statement_file"], "Lean4QIntegrability/Tasks/M/C/Periodic.lean")
+        self.assertIn(self.root / claim["statement_file"], files)
+        self.assertEqual(claim["statement"], index[claim["target"]]["statement"])
+
     def test_one_subdomain_on_two_boundaries_gives_two_propositions(self):
         self.formalize(
             {"periodic": "M.model", "openFree": "M.open"},
@@ -825,7 +841,7 @@ OVERVIEW_MODEL_ZH = """# 示例链
 
 稳定 ID 为 `M`。最近邻耦合加外场。
 
-## Hamiltonian
+## 哈密顿量
 
 $$
 H_N=\\sum_j\\bigl(JZ_jZ_{j+1}+hX_j\\bigr)
@@ -912,6 +928,20 @@ kind = "covers"
 criteria = ["C", "D"]
 
 [relation.domain]
+model = "M"
+condition = "gapped"
+boundaries = ["periodic"]
+"""
+
+
+UNIVERSAL = """
+[relation.domain]
+kind = "universal"
+boundaries = ["periodic"]
+"""
+LOCAL = """
+[relation.domain]
+kind = "model"
 model = "M"
 condition = "gapped"
 boundaries = ["periodic"]
@@ -1023,6 +1053,10 @@ class RelationTests(unittest.TestCase):
         self.register(across)
         _, index, [row] = generate.relations()
         self.assertEqual((index, row["missing"]), ({}, [("map", "M", "Other")]))
+        for language in ("en", "zh"):
+            _, work = status_and_open_work(language)
+            [item] = [line for line in work.splitlines() if "`M.gapped` → `Other.all`" in line]
+            self.assertIn("`map_lean`", item)
         self.register(across + 'map_lean = { module = "Lib.Maps", declaration = "M.toOther" }\n')
         files, index, _ = generate.relations()
         self.assertEqual(list(index), ["M_periodic_gapped_specializes_Other_all"])
@@ -1046,6 +1080,115 @@ class RelationTests(unittest.TestCase):
             body,
         )
         self.assertIn("| 判据之间的关系 | 1 | 1 | 1 | 0 | 0 |", status.render(status.collect()))
+
+    def test_explicit_domains_state_only_listed_boundaries_and_carry_nothing_yet(self):
+        self.register(ENTRY)
+        self.formalize(boundaries=("periodic", "openFree"))
+        self.prove(M_C_periodic_all="all", link_periodic="link")
+        for key in "CD":
+            with (self.root / f"catalog/criteria/{key.lower()}.toml").open("a") as f:
+                f.write(f'openFree = "{key}.openFree"\n')
+        for kind, proposition in (
+            ("implies", "Criterion.Implies C.criterion D.criterion {guard}"),
+            ("excludes", "Criterion.Excludes C.criterion D.criterion {guard}"),
+            ("scope_le", "Criterion.ScopeLEOn {guard} C.criterion D.criterion"),
+            ("same_scope", "Criterion.SameScopeOn {guard} C.criterion D.criterion"),
+        ):
+            for domain, guard in (
+                (UNIVERSAL, "(fun _ => True)"),
+                (LOCAL, "(Model.range M.periodic M.gapped)"),
+            ):
+                with self.subTest(kind=kind, domain=domain):
+                    self.relate(kind, more=domain)
+                    files, index, [row] = generate.relations()
+                    self.assertEqual(list(index), ["link_periodic"])
+                    self.assertEqual(index["link_periodic"]["domain"], row["domain"])
+                    self.assertEqual(row["domain"]["boundaries"], ["periodic"])
+                    self.assertEqual(row["domain"]["kind"], "model" if domain == LOCAL else "universal")
+                    [source] = files.values()
+                    self.assertIn("  " + proposition.format(guard=guard) + "\n", source)
+                    self.assertEqual("Core.Catalog.Scope" in source, kind in ("scope_le", "same_scope"))
+                    self.assertEqual(generate.derivations(), [])
+                    self.assertEqual(list(generate.render()[1]), ["M_C_periodic_all"])
+        for domain, labels in ((UNIVERSAL, ("all chain families", "全部链族")), (LOCAL, ("`gapped`", "`gapped`"))):
+            self.relate(more=domain)
+            for language, label in zip(("en", "zh"), labels):
+                report = status.render(status.collect(language), language)
+                self.assertRegex(report, rf"`implies` .*{label}.* \| `periodic` \|")
+
+    def test_model_range_and_hypothesis_are_both_required_on_each_boundary(self):
+        self.formalize(boundaries=("periodic", "openFree"))
+        for key in "CD":
+            with (self.root / f"catalog/criteria/{key.lower()}.toml").open("a") as f:
+                f.write(f'openFree = "{key}.openFree"\n')
+        with (self.root / "catalog/models/m.toml").open("a") as f:
+            f.write('[sizes]\ngapped = "M.even"\n')
+        (self.root / "Lib").mkdir()
+        (self.root / "Lib/H.lean").write_text("def test := True\n")
+        hypotheses = '[relation.hypotheses]\nperiodic = "C.h"\n'
+        for domain, guard, names in (
+            (LOCAL, "(Model.range (Model.restrictSizes M.periodic M.even) M.gapped)",
+             {"Model.range", "Model.restrictSizes"}),
+            (UNIVERSAL, "(fun _ => True)", set()),
+        ):
+            self.relate(
+                "same_scope", "true", head='module = "Lib.H"\n',
+                more=domain.replace('["periodic"]', '["periodic", "openFree"]') + hypotheses,
+            )
+            files, index, [stated, waiting] = generate.relations()
+            self.assertEqual(list(index), ["link_periodic"])
+            self.assertEqual(waiting["missing"], [("hypotheses", "link", "openFree")])
+            [body] = files.values()
+            self.assertIn(
+                f"Criterion.SameScopeOn (Criterion.withHyp {guard} C.h) C.criterion D.criterion\n",
+                body,
+            )
+            self.assertIn("public import Lib.H\n", body)
+            self.assertEqual("Core.Catalog.SizeRestriction" in body, domain == LOCAL)
+            found = check_relations.units([stated, waiting], check_relations.interface(), self.root)
+            expected = names | {"Criterion.SameScopeOn", "Criterion.ScopeLEOn", "Criterion.withHyp", "C.h"}
+            self.assertEqual(set(found), {"Lean4QIntegrability." + name for name in expected})
+        self.relate(more=LOCAL)
+        self.formalize(conditions=("all",), boundaries=("openFree",), criteria="C")
+        files, index, [waiting] = generate.relations()
+        self.assertEqual((files, index), ({}, {}))
+        self.assertEqual(waiting["missing"], [
+            ("criterion", "D", "D"), ("model_boundary", "M", "periodic"), ("condition", "M", "gapped")
+        ])
+
+    def test_malformed_relations_never_become_unconditional(self):
+        self.register(ENTRY)
+        for more in (
+            'domian = "model"\n', 'domain = {}\n', LOCAL.replace('kind = "model"', ""),
+            LOCAL.replace('condition = "gapped"', ""), LOCAL.replace('["periodic"]', "[]"),
+            LOCAL + 'unknown = "field"\n', UNIVERSAL + 'model = "M"\n',
+            LOCAL.replace('"model"', '"other"'),
+        ):
+            self.relate(more=more)
+            self.assertEqual(generate.relations(), ({}, {}, []))
+            self.assertEqual(generate.derivations(), [])
+        for kind in ("scope_le", "same_scope"):
+            self.relate(kind)
+            self.assertEqual(generate.relations(), ({}, {}, []))
+        for row in ('periodic = "H.h extra"', 'openFree = "H.h"'):
+            self.relate(extra="true", head='module = "Lib.H"\n',
+                        more=UNIVERSAL + '[relation.hypotheses]\n' + row)
+            self.assertEqual(generate.relations(), ({}, {}, []))
+
+    def test_two_domains_and_an_explicit_cover_keep_independent_targets(self):
+        self.relate(more=LOCAL)
+        self.cover(COVER.split("[relation.domain]")[0] + LOCAL)
+        other = self.root / "catalog/knowledge/second.toml"
+        other.write_text(RELATION.format(kind="implies", extra="false").replace("link", "second") + UNIVERSAL)
+        files, index, _ = generate.relations()
+        self.assertEqual(len(files), 3)
+        self.assertEqual(set(index), {"link_periodic", "second_periodic", "cover_periodic"})
+        self.assertEqual(index["cover_periodic"]["domain"], index["link_periodic"]["domain"])
+        self.assertEqual(index["second_periodic"]["domain"]["kind"], "universal")
+        self.register(ENTRY + 'verification_target = "link_periodic"\n')
+        self.relate(extra="true", more=LOCAL)
+        with self.assertRaisesRegex(ValueError, "share the target link_periodic"):
+            generate.targets()
 
     def test_extra_hypotheses_are_never_read_as_none(self):
         self.relate(extra="true")
@@ -1080,6 +1223,104 @@ class RelationTests(unittest.TestCase):
 
     def cover(self, source=COVER):
         (self.root / "catalog/knowledge/cover.toml").write_text(source)
+
+    def formalize_both_boundaries(self, conditions):
+        """Keep unrelated boundaries and missing module warnings out of Open work."""
+        self.formalize(conditions=conditions, boundaries=("periodic", "openFree"))
+        predicates = "".join(f"def {name} := True\n" for name in conditions)
+        write_model(self.root, "def periodic := 0\ndef openFree := 0\n", predicates)
+        (self.root / "Lib").mkdir()
+        for key in "CD":
+            (self.root / f"Lib/{key}.lean").touch()
+
+    def test_waiting_relations_can_be_the_only_open_work(self):
+        # Only the specialization uses gapped, so no expected result asks for its predicate.
+        self.formalize_both_boundaries(conditions=("all",))
+        self.register(SPECIALIZATION)
+        self.relate(extra="true")
+        (self.root / "catalog/knowledge/link.zh.md").touch()
+        for language, heading, nothing, domain, hypothesis, guide in (
+            ("en", "Relations awaiting formalization", "Nothing is open at the moment.",
+             "formalize subdomain `M.gapped`",
+             "register the hypothesis predicate for `periodic` in `[relation.hypotheses]`",
+             "catalog/knowledge/README.md#relations-between-criteria"),
+            ("zh", "待形式化的关系", "目前没有待做的工作。", "参数域 `M.gapped` 待形式化",
+             "边界 `periodic` 的前提谓词待形式化，登记到 `[relation.hypotheses]`",
+             "catalog/knowledge/README.zh.md#判据之间的关系"),
+        ):
+            with self.subTest(language=language):
+                _, work = status_and_open_work(language)
+                suffix = ".zh.md" if language == "zh" else ".md"
+                self.assertNotIn(nothing, work)
+                self.assertEqual(work.count("\n### "), 1)
+                self.assertEqual(work.count("\n- "), 2)
+                self.assertIn(f"### {heading}\n", work)
+                self.assertIn(f"({guide})", work)
+                self.assertIn(f"(tasks/registry/specializations{suffix})", work)
+                self.assertIn("[`M.gapped` → `M.all`](tasks/registry/example.toml)", work)
+                self.assertIn(domain, work)
+                self.assertIn(f"[`link`](catalog/knowledge/link{suffix})", work)
+                self.assertIn(hypothesis, work)
+
+    def test_open_work_lists_each_cover_boundary_and_a_relation_without_a_target(self):
+        self.formalize(criteria="C")
+        self.cover(COVER.replace('["periodic"]', '["periodic", "openFree"]'))
+        (self.root / "catalog/knowledge/cover.zh.md").touch()
+        self.relate("excludes")
+        for language, suffix, criterion, boundary in (
+            ("en", ".md", "formalize criterion `D`", "formalize boundary `openFree` of model `M`"),
+            ("zh", ".zh.md", "判据 `D` 待形式化", "模型 `M` 的边界 `openFree` 待形式化"),
+        ):
+            with self.subTest(language=language):
+                _, work = status_and_open_work(language)
+                cover = f"[`cover`](catalog/knowledge/cover{suffix})"
+                periodic, opened = [line for line in work.splitlines() if cover in line]
+                self.assertIn("`periodic`", periodic)
+                self.assertIn(criterion, periodic)
+                self.assertIn(criterion, opened)
+                self.assertIn(boundary, opened)
+                [link] = [line for line in work.splitlines() if "[`link`](catalog/knowledge/link.md)" in line]
+                self.assertIn(criterion, link)
+                self.assertNotIn("None", work)
+
+    def test_open_work_names_a_missing_module_and_a_subdomain_that_only_a_cover_uses(self):
+        # No expected result asks for gapped, and no page of the two relations is in Chinese.
+        self.formalize_both_boundaries(conditions=("all",))
+        self.cover()
+        self.relate(extra="true", more='\n[relation.hypotheses]\nperiodic = "C.linkHypotheses"\n')
+        for language, cover, link in (
+            ("en", " (`periodic`): formalize subdomain `M.gapped`",
+             " (`periodic`): name the Lean module of the hypothesis predicates as `module`"),
+            ("zh", "（`periodic`）：参数域 `M.gapped` 待形式化",
+             "（`periodic`）：用 `module` 指明前提谓词所在的 Lean 模块"),
+        ):
+            with self.subTest(language=language):
+                _, work = status_and_open_work(language)
+                self.assertEqual(work.count("\n### "), 1)
+                self.assertIn(f"\n- [`cover`](catalog/knowledge/cover.md){cover}\n", work)
+                self.assertTrue(work.endswith(f"\n- [`link`](catalog/knowledge/link.md){link}"))
+
+    def test_formalized_relations_leave_only_the_proof_lists_open(self):
+        self.formalize_both_boundaries(conditions=("all", "gapped"))
+        self.register(SPECIALIZATION)
+        self.relate()
+        self.cover()
+        self.prove(link_periodic="link", cover_periodic="cover")
+        (self.root / "catalog/results").mkdir()
+        (self.root / "catalog/results/link_periodic.json").write_text(json.dumps({
+            "target": "link_periodic", "status": "verified", "proof": "@P.link",
+            "proof_module": "Lib.Proofs.link",
+            "statement": "Tasks.Relations.link.periodic", "boundary": "periodic",
+        }))
+        for language, heading in (("en", "Relations awaiting formalization"), ("zh", "待形式化的关系")):
+            with self.subTest(language=language):
+                _, work = status_and_open_work(language)
+                self.assertNotIn(heading, work)
+                self.assertEqual(work.count("\n### "), 2)
+                self.assertEqual(work.count("\n- "), 2)
+                self.assertEqual(work.count("- `M_periodic_gapped_specializes_M_all`"), 1)
+                self.assertEqual(work.count("python3 verifier/check.py cover_periodic "), 1)
+                self.assertNotIn("link_periodic", work)
 
     def test_a_cover_states_one_proposition_on_each_boundary_of_its_domain(self):
         self.cover()
@@ -1155,11 +1396,61 @@ class RelationTests(unittest.TestCase):
         self.relate("excludes", more='criteria = ["C", "D"]\n')
         self.assertEqual(generate.relations(), ({}, {}, []))
 
-    def test_nothing_is_carried_along_a_cover_yet(self):
+    def test_a_cover_discovers_a_corollary_only_with_independent_proofs(self):
+        source, goal = "M_C_periodic_gapped", "M_D_periodic_gapped"
         self.register(ENTRY.replace('"all"', '"gapped"').replace('"holds"', '"fails"'))
         self.cover()
-        self.assertEqual(generate.derivations(), [])
-        self.assertEqual(status.collect()["derived"], [])
+        self.prove(cover_periodic="cover")
+        [item] = generate.derivations()
+        self.assertEqual(item["needs"], ["cover"])
+        self.assertNotIn(goal, generate.targets())
+        [pending] = status.collect()["derived"]
+        self.assertEqual(pending["verdict"], "conditional")
+        self.prove(M_C_periodic_gapped="negative")
+        [item] = generate.derivations()
+        self.assertEqual((item["needs"], item["registered"]), ([], None))
+        route = proof_graph.candidate(item, {})
+        self.assertEqual(route.dependencies, (source, "cover_periodic"))
+        proof = generate.targets()[goal]
+        self.assertEqual(proof["derived"]["dependencies"], list(route.dependencies))
+        self.assertIn("Criterion.Covers.claim", proof["proof"])
+        snapshot = relation_baseline.snapshot(self.root)
+        self.assertEqual(relation_baseline.compare(json.loads(json.dumps(snapshot)), snapshot), {})
+        for lang in ("en", "zh"):
+            state = status.collect(lang)
+            [row] = state["derived"]
+            self.assertEqual((row["verdict"], row["stage"]), ("corollary", "proved"))
+            self.assertEqual(row["dependencies"], list(route.dependencies))
+            page = status.render(state, lang)
+            self.assertIn(f"`{source}` → `cover_periodic`", page)
+            data = results_site.page_data(state, {"C": "integrable", "D": "integrable"}, lang)
+            [corollary] = [r for r in data["results"] if r["derived"]]
+            self.assertEqual(corollary["routes"][0]["sources"], [source])
+            self.assertEqual(corollary["dependencies"], list(route.dependencies))
+            [path] = data["paths"]
+            self.assertEqual((path["target"], path["status"]), (goal, "ready"))
+            self.assertIn("Selected cover" if lang == "en" else "已选用此覆盖", path["note"])
+        (self.root / "verifier/targets/cover_periodic.toml").unlink()
+        self.assertNotIn(goal, generate.targets())
+
+    def test_all_branches_excluded_conflicts_with_a_specialized_corollary(self):
+        self.register(ENTRY.replace("holds", "fails") + SPECIALIZATION
+                      + ENTRY.replace('"C"', '"D"').replace("holds", "not_applicable").replace('"all"', '"gapped"'))
+        self.cover()
+        self.prove(M_C_periodic_all="negative", M_D_periodic_gapped="outside",
+                   cover_periodic="cover", M_periodic_gapped_specializes_M_all="edge")
+        state = status.collect("en")
+        rows = [r for r in state["derived"] if r["target"] == "M_C_periodic_gapped"]
+        self.assertEqual({r["expectation"]: r["verdict"] for r in rows},
+                         {"fails": "corollary", "holds": "conflict"})
+        page = status.render(state, "en")
+        self.assertIn("corollary `fails`", page)
+        self.assertIn("The stated values rule out every branch.", page)
+        site = results_site.page_data(state, {"C": "integrable", "D": "integrable"}, "en")
+        self.assertEqual(len({r["target"] for r in site["results"]}), len(site["results"]))
+
+    def test_a_positive_branch_does_not_eliminate_another_branch_of_a_cover(self):
+        self.cover()
         # The exclusion of the same criteria is still read from a holding result alone.
         self.register(ENTRY.replace('"all"', '"gapped"'))
         self.relate("excludes")
@@ -1283,6 +1574,61 @@ class RelationTests(unittest.TestCase):
         self.register(ENTRY + "".join(reversed(routes)))
         self.assertEqual(generate.render()[1]["M_C_periodic_gapped"], result)
 
+    def test_pending_hand_and_composed_origins_are_stable_when_routes_are_reversed(self):
+        self.formalize(conditions=("all", "other", "gapped"))
+        other = ENTRY.replace('"all"', '"other"')
+        self.register(ENTRY + other + SPECIALIZATION + SPECIALIZATION.replace("M.all", "M.other"))
+        target = "M_C_periodic_gapped"
+        rows = generate.derivations()
+        for mode in ("pending", "composed", "hand"):
+            with self.subTest(mode=mode):
+                if mode == "composed":
+                    self.prove(
+                        M_C_periodic_all="all",
+                        M_C_periodic_other="other",
+                        M_periodic_gapped_specializes_M_all="viaAll",
+                        M_periodic_gapped_specializes_M_other="viaOther",
+                    )
+                elif mode == "hand":
+                    self.prove(M_C_periodic_gapped="direct")
+                result = generate.render()[1][target]
+                self.assertEqual("proof" in result, mode == "composed")
+                self.assertEqual(result["derived"]["from"], "M_C_periodic_all")
+                with patch.object(generate, "derive", return_value=rows[::-1]):
+                    self.assertEqual(generate.render()[1][target], result)
+
+    def test_a_receipt_cannot_supply_a_missing_proof_or_choose_a_path(self):
+        self.register(ENTRY + SPECIALIZATION)
+        target = "M_C_periodic_gapped"
+        self.prove(M_periodic_gapped_specializes_M_all="spec")
+        folder = self.root / "catalog/results"
+        folder.mkdir()
+        (folder / "M_C_periodic_all.json").write_text('{"proof": "stale", "proof_module": "Old"}')
+        (folder / f"{target}.json").write_text("unreadable receipt")
+        self.assertNotIn("proof", generate.render()[1][target])
+        self.prove(M_C_periodic_all="current")
+        result = generate.render()[1][target]
+        self.assertEqual(result["proof"], "Claim.specialize (@P.current) (@P.spec)")
+
+    def test_conditional_comparisons_keep_direction_and_gaps_in_the_graph(self):
+        for rule, source, expectation, direction in (
+            ("excludes", "C", "holds", "forward"),
+            ("excludes", "D", "holds", "reverse"),
+            ("implies", "D", "fails", "reverse"),
+        ):
+            with self.subTest(rule=rule, source=source):
+                self.register(ENTRY.replace('"C"', f'"{source}"').replace("holds", expectation))
+                self.relate(rule, extra="true")
+                [item] = generate.derivations()
+                [relation] = generate.criterion_relations(self.root / "catalog/knowledge")
+                route = proof_graph.candidate(item, {item["source"]: "custom"}, {"link": relation})
+                self.assertEqual(route.premises, ("custom", "link_periodic"))
+                self.assertEqual((route.rule, route.direction, route.expectation), (rule, direction, "fails"))
+                self.assertEqual(route.domain, ())
+                self.assertIsNone(route.hypotheses)
+                self.assertIsNone(route.applicability)
+                self.assertIsNone(route.dependencies)
+
     def test_a_conditional_route_does_not_conflict_with_a_corollary(self):
         self.relate(extra="true")
         other = ENTRY.replace('"C"', '"D"').replace('"holds"', '"fails"')
@@ -1303,6 +1649,71 @@ class RelationTests(unittest.TestCase):
         )
         [body] = files.values()
         self.assertIn("  NotApplicableClaim M.periodic C.criterion M.gapped\n", body)
+
+    def test_registered_proof_selection_keeps_the_claim_and_its_evidence(self):
+        source, target = "M_C_periodic_all", "custom"
+        goal = ENTRY.replace('"C"', '"D"').replace('"holds"', '"fails"')
+        self.register(ENTRY + goal + 'verification_target = "custom"\n')
+        self.relate("excludes")
+        (self.root / "catalog/knowledge/scope.toml").write_text(
+            RELATION.format(kind="same_scope", extra="false").replace("link", "scope")
+            + UNIVERSAL
+        )
+        self.prove(M_C_periodic_all="all", link_periodic="exclude", scope_periodic="scope",
+                   custom="hand")
+        hand = self.root / "verifier/targets/custom.toml"
+        scope = self.root / "verifier/targets/scope_periodic.toml"
+        before, original = generate.render()
+        self.assertNotIn("proof", original[target])
+
+        def check(stage, proof, dependencies):
+            state = status.collect("en")
+            [claim] = [row for row in state["claims"] if row["target"] == target]
+            self.assertEqual(claim["scientific_status"], "explicit_witness")
+            self.assertEqual(claim["summary"], "Explicit witness Q")
+            page = results_site.page_data(state, {"C": "integrable", "D": "integrable"}, "en")
+            self.assertEqual(len(page["results"]), 2)
+            [shown] = [row for row in page["results"] if row["target"] == target]
+            self.assertFalse(shown["derived"])
+            for row in (claim, shown):
+                self.assertEqual((row["stage"], row["proof"]), (stage, proof))
+                self.assertEqual(row["dependencies"], dependencies)
+                self.assertEqual(row["statement"], original[target]["statement"])
+            self.assertEqual(generate.render()[0], before)
+
+        check("proved", "P.hand", [])
+        hand.unlink()
+        index = generate.targets()
+        selected = index[target]
+        deps = [source, "link_periodic", "scope_periodic"]
+        self.assertEqual(selected["derived"], {
+            "from": source, "relation": "link_periodic", "dependencies": deps,
+        })
+        self.assertEqual(selected["proof_modules"], [
+            "Lean4QIntegrability.Core.Catalog.Relation",
+            "Lib.Proofs.all", "Lib.Proofs.exclude", "Lib.Proofs.scope",
+        ])
+        self.assertIn("Claim.excludeOn", selected["proof"])
+        check("proved", selected["proof"], deps)
+        # The selected relation still needs both scope definitions approved.
+        definitions = {d for row in generate.relations()[2] for d in check_relations.definitions(row)}
+        self.assertEqual(definitions, {
+            f"Lean4QIntegrability.Criterion.{d}" for d in ("Excludes", "SameScopeOn", "ScopeLEOn")
+        })
+        record = self.root / "catalog/results/custom.json"
+        record.parent.mkdir()
+        data = dict(selected, target=target, proof_module=selected["proof_modules"], status="verified")
+        record.write_text(json.dumps(data))
+        check("verified", selected["proof"], deps)
+        record.write_text(json.dumps(data | {"proof_module": ["Lib.Stale"]}))
+        check("proved", selected["proof"], deps)
+        record.write_text(json.dumps(data))
+        scope.unlink()
+        check("stated", None, [])
+        self.assertEqual(generate.render()[1], original)
+        self.prove(custom="hand", scope_periodic="scope")
+        check("proved", "P.hand", [])
+        self.assertEqual(generate.render()[1], original)
 
     def test_a_registered_result_is_compared_with_the_carried_one(self):
         special = ENTRY.replace('"all"', '"gapped"')
@@ -1367,6 +1778,37 @@ class RelationTests(unittest.TestCase):
         self.register(ENTRY + ENTRY.replace('"C"', '"D"').replace('"holds"', '"fails"'))
         verdicts = {row["criterion"]: row["verdict"] for row in status.collect()["derived"]}
         self.assertEqual(verdicts, {"D": "premises", "C": "premises"})
+
+    def test_baseline_counts_routes_separately_from_scope_only_conclusions(self):
+        # Exclusion and contraposition both suggest D fails, with the same scope gap.
+        source = ENTRY + 'verification_target = "customSource"\n'
+        failed = ENTRY.replace('"C"', '"E"').replace('"holds"', '"fails"')
+        self.register(source + failed)
+        self.relate("excludes")
+        other = RELATION.replace('"link"', '"other"').replace('"D"', '"E"').replace('"C"', '"D"')
+        path = self.root / "catalog/knowledge/other.toml"
+        path.write_text(other.format(kind="implies", extra="false"))
+        before = relation_baseline.snapshot(self.root)
+        target = "M_D_periodic_all"
+        self.assertNotIn(target, before["targets"])
+        self.assertEqual(
+            {row["source"] for row in before["paths"][target]},
+            {"customSource", "M_E_periodic_all"},
+        )
+        counts = before["summary"]
+        self.assertEqual(
+            (counts["paths"], counts["scope_only_paths"], counts["scope_only_targets"]),
+            (2, 2, 1),
+        )
+        self.register(failed + source)
+        self.assertEqual(relation_baseline.snapshot(self.root), before)
+
+        # A route needing an extra hypothesis too stays in the report.
+        path.write_text(other.format(kind="implies", extra="true"))
+        after = relation_baseline.snapshot(self.root)
+        self.assertEqual(after["summary"]["scope_only_paths"], 1)
+        self.assertEqual(len(after["paths"][target]), 2)
+        self.assertIn(target, relation_baseline.compare(before, after)["paths"]["changed"])
 
     def test_a_model_cannot_take_the_name_of_a_relation_directory(self):
         (self.root / "catalog/models/m.toml").write_text(

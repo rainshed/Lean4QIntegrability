@@ -5,11 +5,13 @@ counts a job that was skipped because another one failed as passed. These cases 
 the rule of the gate and compare it with the workflow file.
 """
 
+import json
 import re
 import unittest
 from pathlib import Path
+from unittest import mock
 
-from merge_gate import SCOPED, refusals
+from merge_gate import SCOPED, main, refusals
 
 WORKFLOW = Path(__file__).resolve().parents[1] / ".github/workflows/status.yml"
 GATE = "merge-gate"
@@ -17,7 +19,17 @@ GATE = "merge-gate"
 # branch, one deploys the results site, and one builds the benchmark, which nothing
 # in the repository reads. No pull request runs them.
 AFTER_MERGE = {"publish-status", "publish-site", "benchmark"}
-ALWAYS = ("status", "relations")
+PREFLIGHT = {
+    "scope",
+    "bilingual-docs",
+    "model-format",
+    "references",
+    "model-review",
+    "criterion-review",
+    "relations",
+    "status",
+}
+ALWAYS = (PREFLIGHT - {"scope"}) | {"results-site"}
 
 
 def needs(results=None, scope="success", lean="true", lean_review="true"):
@@ -33,6 +45,17 @@ def needs(results=None, scope="success", lean="true", lean_review="true"):
 
 
 class RuleTests(unittest.TestCase):
+    def test_pr_core_requires_complete_replay_even_if_core_succeeded(self):
+        states = needs()
+        for output in ({}, {"receipt_status": ""}, {"receipt_status": "partial"},
+                       {"receipt_status": "incomplete"}, {"receipt_status": "planned"}):
+            with self.subTest(output=output):
+                states["core"]["outputs"] = output
+                self.assertTrue(refusals(states, pull_request=True))
+        states["core"]["outputs"] = {"receipt_status": "passed"}
+        self.assertEqual(refusals(states, pull_request=True), [])
+        self.assertEqual(refusals(needs({"core": "skipped"}, lean="false"), pull_request=True), [])
+
     def test_every_job_passed(self):
         self.assertEqual(refusals(needs()), [])
 
@@ -68,6 +91,45 @@ class RuleTests(unittest.TestCase):
             ["status: skipped"],
         )
 
+    def test_no_failed_preflight_is_hidden_by_skipped_builds(self):
+        for job in ALWAYS:
+            for outcome in ("failure", "cancelled"):
+                with self.subTest(job=job, outcome=outcome):
+                    results = {name: "skipped" for name in SCOPED}
+                    results[job] = outcome
+                    self.assertEqual(
+                        refusals(needs(results, lean="false", lean_review="false")),
+                        [f"{job}: {outcome}"],
+                    )
+                    self.assertIn(f"{job}: {outcome}", refusals(needs(results)))
+
+    def test_a_superseded_push_does_not_announce_verification_or_hide_failures(self):
+        states = needs()
+        states["core"]["outputs"] = {"deferred_to": "later"}
+        with mock.patch.dict(
+            "os.environ", NEEDS=json.dumps(states), GITHUB_EVENT_NAME="push"
+        ):
+            with mock.patch("builtins.print") as printed:
+                main()
+                self.assertIn("Superseded push", printed.call_args.args[0])
+            # Isolate the push-only rule from the PR receipt requirement.
+            states["core"]["outputs"]["receipt_status"] = "passed"
+            with (
+                mock.patch.dict(
+                    "os.environ", NEEDS=json.dumps(states), GITHUB_EVENT_NAME="pull_request"
+                ),
+                self.assertRaisesRegex(SystemExit, "Only a push"),
+            ):
+                main()
+            del states["core"]["outputs"]["receipt_status"]
+            states["lean-review"]["result"] = "failure"
+            with (
+                mock.patch.dict("os.environ", NEEDS=json.dumps(states)),
+                mock.patch("builtins.print"),
+                self.assertRaisesRegex(SystemExit, "may not merge"),
+            ):
+                main()
+
     def test_failed_and_cancelled_jobs_are_refused(self):
         self.assertEqual(
             refusals(needs({"status": "failure", "relations": "cancelled"})),
@@ -78,15 +140,67 @@ class RuleTests(unittest.TestCase):
 class WorkflowTests(unittest.TestCase):
     def setUp(self):
         text = WORKFLOW.read_text()
-        body = text[text.index("\njobs:\n") :]
+        self.trigger, body = text.split("\njobs:\n", 1)
         names = re.findall(r"^  ([\w-]+):\n", body, re.MULTILINE)
         blocks = re.split(r"^  [\w-]+:\n", body, flags=re.MULTILINE)[1:]
         self.jobs = dict(zip(names, blocks, strict=True))
 
+    def dependencies(self, job):
+        listed = re.search(r"^    needs: \[(.*)\]$", self.jobs[job], re.MULTILINE)
+        self.assertIsNotNone(listed)
+        return {name.strip() for name in listed.group(1).split(",")}
+
     def test_the_gate_waits_for_every_job_of_a_pull_request(self):
-        listed = re.search(r"^    needs: \[(.*)\]$", self.jobs[GATE], re.MULTILINE)
-        waited = {name.strip() for name in listed.group(1).split(",")}
-        self.assertEqual(waited, set(self.jobs) - {GATE} - AFTER_MERGE)
+        self.assertEqual(self.dependencies(GATE), set(self.jobs) - {GATE} - AFTER_MERGE)
+
+    def test_only_new_pr_runs_cancel_each_other(self):
+        self.assertIn(
+            "concurrency:\n"
+            "  group: status-${{ github.event_name }}-"
+            "${{ github.run_attempt == '1' && github.event.pull_request.number || github.run_id }}\n"
+            "  cancel-in-progress: ${{ github.event_name == 'pull_request' && github.run_attempt == '1' }}\n",
+            self.trigger,
+        )
+
+    def test_all_lean_jobs_require_successful_preflight(self):
+        for job, flag in SCOPED.items():
+            with self.subTest(job=job):
+                self.assertEqual(self.dependencies(job), PREFLIGHT)
+                self.assertIn(
+                    "    if: ${{ success() && needs.scope.outputs."
+                    + flag
+                    + " != 'false' }}\n",
+                    self.jobs[job],
+                )
+
+    def test_only_opted_in_draft_prs_can_defer_receipts(self):
+        self.assertIn(
+            "  pull_request:\n    types: [opened, synchronize, reopened, ready_for_review]",
+            self.trigger,
+        )
+        block = " ".join(self.jobs["core"].split())
+        self.assertIn(
+            "DRAFT_RECEIPTS: >- ${{ github.event_name == 'pull_request' && "
+            "github.event.pull_request.draft == true && github.event.action != 'ready_for_review' && "
+            "github.run_attempt == '1' && vars.CI_DRAFT_RECEIPTS == 'true' }}",
+            block,
+        )
+        self.assertIn('if [[ "$DRAFT_RECEIPTS" == "true" ]]; then replay+=(--draft-receipts) fi', block)
+        self.assertIn("receipt_status: ${{ steps.receipts.outputs.receipt_status }}", block)
+        self.assertIn('"receipt_status=" + .status', block)
+
+    def test_metadata_before_lean_and_site_upload_outside_preflight(self):
+        checks = self.jobs["status"]
+        self.assertLess(
+            checks.index("tasks/generate.py --check"),
+            checks.index("tasks/check_core.py --check-receipt-metadata"),
+        )
+        self.assertIn("test_check_core.py", checks)
+        self.assertIn("actions/upload-artifact", self.jobs["results-site"])
+        for job in PREFLIGHT:
+            self.assertNotIn("leanprover/lean-action", self.jobs[job])
+            self.assertNotIn("actions/upload-artifact", self.jobs[job])
+        self.assertIn("tasks/check_core.py --receipts", self.jobs["core"])
 
     def test_the_gate_runs_whatever_became_of_the_others(self):
         self.assertIn("    if: ${{ always() }}\n", self.jobs[GATE])

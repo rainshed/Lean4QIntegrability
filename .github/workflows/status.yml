@@ -1,8 +1,9 @@
 name: status
-# A branch is checked through its pull request, once for each commit. A run started
-# by hand checks everything. So does a push to the default branch, except that it
-# replays only the verification receipts and the Lean reviews that the change reaches
-# since the newest commit where they passed. Each night everything is checked once
+# Check each PR commit and run again when marked ready, even if draft
+# deferral has since been disabled. A run started by hand checks everything.
+# Pushes to the default branch can share a replay.
+# The newest push replays the verification receipts and Lean reviews reached
+# since their respective successful ancestors. Each night everything is checked once
 # more if anything that the Lean jobs read has changed since the last run that
 # checked everything.
 # The event of a night may name no repository. Its run is on the default branch, so
@@ -11,9 +12,15 @@ on:
   push:
     branches: [main]
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
   schedule:
     - cron: "0 2 * * *"
+# Cancel superseded PR runs. Give other events and manual re-runs their own
+# group so that a re-run of an old commit cannot cancel the latest PR checks.
+concurrency:
+  group: status-${{ github.event_name }}-${{ github.run_attempt == '1' && github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' && github.run_attempt == '1' }}
 # A pull request runs on GitHub's test merge. Its first parent, HEAD^1, is the commit of
 # the target branch that the merge was built on, and a change is measured from there.
 # pull_request.base.sha can be older, for instance the merge just before the commit in
@@ -28,8 +35,8 @@ jobs:
   # tasks/replay_changed_reviews.py, and core only the receipts it reaches, see
   # tasks/check_core.py. The run of a night is measured from the last run that checked
   # everything, see tasks/last_verified.py: it needs all of them or, if nothing they
-  # read has changed, none. Every other run needs all of them. A job is skipped only
-  # on the word of this one, so it runs when this job fails.
+  # read has changed, none. Every other run needs all of them. Only an explicit
+  # false from this job lets the gate accept a skipped Lean job.
   scope:
     runs-on: ubuntu-latest
     permissions:
@@ -166,7 +173,15 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: python3 tasks/check_criteria.py
+      - name: Check criterion format and relation domains
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          if [[ "$EVENT" == "pull_request" ]]; then
+            python3 tasks/check_criteria.py --base HEAD^1
+          else
+            python3 tasks/check_criteria.py
+          fi
       - run: python3 -m unittest discover -s tasks -p test_check_criteria.py
       - run: python3 -m unittest discover -s tasks -p test_criterion_review.py
       - name: Verify signed criterion reviews
@@ -183,20 +198,42 @@ jobs:
           else
             python3 tasks/review_criteria.py check --base "$BEFORE"
           fi
+  # Start Lean only after the Python checks succeed. The site preview can
+  # upload in parallel, and merge-gate still requires it.
   lean:
-    needs: scope
-    if: ${{ !cancelled() && needs.scope.outputs.lean != 'false' }}
+    needs: [scope, bilingual-docs, model-format, references, model-review, criterion-review, relations, status]
+    if: ${{ success() && needs.scope.outputs.lean != 'false' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
       # Installs the pinned toolchain, fetches the mathlib cache, then builds.
       - uses: leanprover/lean-action@v1
         with:
           build-args: "--wfail"
+      - name: Verify binary and ternary covers from registration to the bilingual pages and site
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          keys=$(python3 tasks/trusted_keys.py --event "$EVENT")
+          eval "$keys"
+          python3 tasks/test_cover_lean.py
   lean-review:
-    needs: scope
-    if: ${{ !cancelled() && needs.scope.outputs.lean_review != 'false' }}
+    needs: [scope, bilingual-docs, model-format, references, model-review, criterion-review, relations, status]
+    if: ${{ success() && needs.scope.outputs.lean_review != 'false' }}
+    # Keep every waiting ticket until it can check commit order. Replacing
+    # the pending job by arrival time could lose the newest push. A rerun
+    # uses its own group even if it was originally a push to main.
+    concurrency:
+      group: status-lean-review-${{ github.event_name == 'push' && github.run_attempt == '1' && github.ref || github.run_id }}
+      queue: max
     runs-on: ubuntu-latest
+    outputs:
+      deferred_to: ${{ steps.batch.outputs.by }}
     permissions:
       contents: read
       actions: read
@@ -208,12 +245,28 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Check for a newer push before starting Lean
+        id: batch
+        if: github.event_name == 'push' && github.run_attempt == '1'
+        env:
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch || github.ref_name }}
+          GH_TOKEN: ${{ github.token }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          next=$(python3 tasks/last_verified.py --defer-to lean-review)
+          if [[ -n "$next" ]]; then
+            echo "by=$next" >> "$GITHUB_OUTPUT"
+            echo "lean-review was deferred to $next. This job did not verify $GITHUB_SHA." | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
       - uses: leanprover/lean-action@v1
+        if: steps.batch.outputs.by == ''
         with:
           build-args: "--wfail"
       - run: python3 -m unittest discover -s tasks -p 'test_lean_review*.py'
+        if: steps.batch.outputs.by == ''
       - name: Replay signed English formalization reviews
         id: replay
+        if: steps.batch.outputs.by == ''
         env:
           EVENT: ${{ github.event_name }}
           BEFORE: ${{ github.event.before }}
@@ -258,6 +311,7 @@ jobs:
       # registry. The rehearsal fails while its model has no receipts. A push to the
       # default branch is measured from the commit that its replay was measured from.
       - name: Rehearse a submission when the review tools changed
+        if: steps.batch.outputs.by == ''
         env:
           EVENT: ${{ github.event_name }}
           BEFORE: ${{ github.event.before }}
@@ -275,9 +329,15 @@ jobs:
           fi
           python3 tasks/rehearse_submission.py --base "$base"
   core:
-    needs: scope
-    if: ${{ !cancelled() && needs.scope.outputs.lean != 'false' }}
+    needs: [scope, bilingual-docs, model-format, references, model-review, criterion-review, relations, status]
+    if: ${{ success() && needs.scope.outputs.lean != 'false' }}
+    concurrency:
+      group: status-core-${{ github.event_name == 'push' && github.run_attempt == '1' && github.ref || github.run_id }}
+      queue: max
     runs-on: ubuntu-latest
+    outputs:
+      deferred_to: ${{ steps.batch.outputs.by }}
+      receipt_status: ${{ steps.receipts.outputs.receipt_status }}
     permissions:
       contents: read
       actions: read
@@ -289,15 +349,36 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Check for a newer push before starting Lean
+        id: batch
+        if: github.event_name == 'push' && github.run_attempt == '1'
+        env:
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch || github.ref_name }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          next=$(python3 tasks/last_verified.py --defer-to core)
+          if [[ -n "$next" ]]; then
+            echo "by=$next" >> "$GITHUB_OUTPUT"
+            echo "core was deferred to $next. This job did not verify $GITHUB_SHA." | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
       - uses: leanprover/lean-action@v1
+        if: steps.batch.outputs.by == ''
         with:
           build-args: "--wfail"
-      - run: python3 -m unittest discover -s tasks -p test_check_core.py
       # The interface snapshot is current and the documentation cites existing Lean names.
       - run: python3 tasks/check_core.py --check
+        if: steps.batch.outputs.by == ''
       - name: Report Core changes and replay affected verification receipts
+        id: receipts
+        if: steps.batch.outputs.by == ''
         env:
           EVENT: ${{ github.event_name }}
+          # A manual rerun always executes the full selection, even if the
+          # original event described a draft that is now ready for review.
+          DRAFT_RECEIPTS: >-
+            ${{ github.event_name == 'pull_request' && github.event.pull_request.draft == true &&
+                github.event.action != 'ready_for_review' && github.run_attempt == '1' &&
+                vars.CI_DRAFT_RECEIPTS == 'true' }}
           BEFORE: ${{ github.event.before }}
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch || github.ref_name }}
           GH_TOKEN: ${{ github.token }}
@@ -317,23 +398,34 @@ jobs:
           # it: a receipt that failed there would be left out from then on. A run of a
           # night or by hand replays every receipt, and so does a push that finds no
           # such commit.
-          if [[ "$EVENT" == "pull_request" ]]; then
-            python3 tasks/check_core.py --receipts --base "$base"
-            exit 0
-          fi
           verified=""
-          if [[ "$EVENT" == "push" ]]; then
+          if [[ "$EVENT" == "pull_request" ]]; then
+            verified="$base"
+          elif [[ "$EVENT" == "push" ]]; then
             verified=$(python3 tasks/last_verified.py --event push --event schedule --event workflow_dispatch --job core)
           fi
+          replay=(python3 tasks/check_core.py --receipts --receipt-report "$RUNNER_TEMP/receipt-replay.json")
           if [[ -n "$verified" ]]; then
             echo "The receipts matched at $verified; replaying what has changed since."
-            python3 tasks/check_core.py --receipts --base "$verified"
-          else
-            python3 tasks/check_core.py --receipts
+            replay+=(--base "$verified")
           fi
+          if [[ "$DRAFT_RECEIPTS" == "true" ]]; then
+            replay+=(--draft-receipts)
+          fi
+          "${replay[@]}"
+          if [[ "$EVENT" == "pull_request" ]]; then
+            jq -er '"receipt_status=" + .status' "$RUNNER_TEMP/receipt-replay.json" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() && steps.receipts.outcome != 'skipped' }}
+        # Upload failures do not change the outcome of the verification step.
+        continue-on-error: true
+        with:
+          name: receipt-replay-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/receipt-replay.json
   knowledge:
-    needs: scope
-    if: ${{ !cancelled() && needs.scope.outputs.lean != 'false' }}
+    needs: [scope, bilingual-docs, model-format, references, model-review, criterion-review, relations, status]
+    if: ${{ success() && needs.scope.outputs.lean != 'false' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -394,6 +486,9 @@ jobs:
           python-version: "3.12"
       - run: python3 -m unittest discover -s tasks -p test_generate.py
       - run: python3 tasks/generate.py --check
+      - run: python3 -m unittest discover -s tasks -p test_check_core.py
+      - run: python3 -m unittest discover -s tasks -p test_receipt_plan.py
+      - run: python3 tasks/check_core.py --check-receipt-metadata
       # The pages are built here and written only by publish-status after the merge.
       # A contribution leaves them unchanged, so two contributions never conflict over them.
       - name: Build the status pages and keep the change free of them
@@ -419,14 +514,26 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
           python3 tasks/status.py --check --base "$base"
       - run: python3 -m unittest discover -s tasks -p test_criteria.py
-      - run: python3 -m unittest discover -s tasks -p test_results_site.py
       - run: python3 -m unittest discover -s tasks -p test_trusted_keys.py
+  results-site:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python3 -m unittest discover -s tasks -p test_results_site.py
       # The results site is built here, which checks that it can be generated, and kept
       # with the run so that a reviewer can open it. publish-site publishes it after the merge.
       - name: Build the results site
         env:
           SOURCE: ${{ github.server_url }}/${{ github.repository }}/blob/${{ github.sha }}
         run: python3 tasks/results_site.py --output "$RUNNER_TEMP/site" --source "$SOURCE"
+      - run: node tasks/test_result_paths.js "$RUNNER_TEMP/site/index.html"
       - uses: actions/upload-artifact@v4
         with:
           name: results-site
@@ -437,7 +544,7 @@ jobs:
   # tells the two apart. A new job joins `needs` here, and a test fails until it does.
   merge-gate:
     if: ${{ always() }}
-    needs: [scope, bilingual-docs, model-format, references, model-review, criterion-review, lean, lean-review, core, knowledge, relations, status]
+    needs: [scope, bilingual-docs, model-format, references, model-review, criterion-review, lean, lean-review, core, knowledge, relations, status, results-site]
     runs-on: ubuntu-latest
     permissions:
       contents: read

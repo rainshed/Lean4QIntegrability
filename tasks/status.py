@@ -23,8 +23,8 @@ mark it is final, and then everything it refers to must be stated rigorously.
 Once the model and the criterion have Lean declarations for its boundary and
 the subdomain has a Lean predicate, a final entry
 becomes a generated Lean proposition, which is then proved and verified.  A
-registered relation, a specialization of models or an implication, exclusion
-or cover of criteria, states a proposition of its own and goes through the same stages.
+registered relation, a specialization of models or a relation between criteria,
+states a proposition of its own and goes through the same stages.
 The page also lists what each relation carries from the final expected results
 to another subdomain or criterion.  This
 script reads catalog/, tasks/registry/, verifier/targets/ and
@@ -60,6 +60,7 @@ from catalog_paths import (
     declarations,
     mappings,
     proof_targets,
+    selected_proof,
     size_sets,
     specs,
 )
@@ -73,6 +74,7 @@ from expected_results import (
     load,
     load_specializations,
 )
+from explain import Survey
 from generate import statement as statement_name
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -88,6 +90,7 @@ REQUIRED = {
     "criteria": ("Criterion condition", "Scope", "Sources and rationale"),
 }
 SECTION_ZH = {
+    "Hamiltonian": "哈密顿量",
     "Sources and rationale": "来源与依据",
     "Criterion condition": "判别条件",
     "Scope": "适用范围",
@@ -106,6 +109,7 @@ OPEN_WORK = (
     "drafts",
     "domains",
     "boundaries",
+    "waiting_relations",
     "statements",
     "proofs",
 )
@@ -147,7 +151,7 @@ DRAFT_NOTE = {
 }
 # The section whose first displayed formula states the Hamiltonian or the condition.
 FORMULA_SECTION = {
-    "models": {False: "Hamiltonian", True: "Hamiltonian"},
+    "models": {False: "Hamiltonian", True: "哈密顿量"},
     "criteria": {False: "Criterion condition", True: "判别条件"},
 }
 DISPLAY = re.compile(r"^[ \t]*\$\$(.+?)\$\$[ \t]*$", re.DOTALL | re.MULTILINE)
@@ -219,7 +223,7 @@ def model_layout(key, data, where):
     if not files[0].exists():
         yield (
             f"缺少 `{rel(files[0])}`。"
-            "参数类型、Hamiltonian 和各边界的 `Model` 声明写在这个文件里。"
+            "参数类型、哈密顿量和各边界的 `Model` 声明写在这个文件里。"
         )
         return
     texts = [path.read_text() for path in files]
@@ -250,7 +254,7 @@ def definitions(lines, *, chinese=False):
     """
     boundaries, subdomains = [], {}
     for _, name, body in sections(lines):
-        if name == "Hamiltonian":
+        if name == ("哈密顿量" if chinese else "Hamiltonian"):
             for _, row, value in settings(body) or []:
                 if row == "Boundary":
                     boundaries = CODE.findall(value)
@@ -326,7 +330,10 @@ def quotes(kind, lines, chinese):
     note = DRAFT_NOTE[chinese].search(text)
     formula = None
     rows = []
-    setting_section = "Hamiltonian" if kind == "models" else ("适用范围" if chinese else "Scope")
+    if kind == "models":
+        setting_section = "哈密顿量" if chinese else "Hamiltonian"
+    else:
+        setting_section = "适用范围" if chinese else "Scope"
     for _, name, body in sections(lines):
         if name == setting_section:
             rows = [(key, value) for _, key, value in settings(body, chinese=chinese) or []]
@@ -476,16 +483,25 @@ def catalog(kind, problems, language="zh"):
     return entries
 
 
-def receipt(target, proof, *, statement=None, expectation=None, boundary=None):
+def receipt(
+    target, proof, *, proof_module=None, derived=None, statement=None, expectation=None, boundary=None
+):
     path = ROOT / "catalog" / "results" / f"{target}.json"
-    if not path.exists():
+    try:
+        data = json.loads(path.read_text())
+    except (OSError, ValueError):
         return None
-    data = json.loads(path.read_text())
+    if not isinstance(data, dict):
+        return None
     if data.get("target") != target or data.get("status") != "verified":
         return None
     # A receipt counts for the proof it names.  One that names no proof, or that
     # belongs to a proposition without a proof, shows nothing as verified.
     if proof is None or data.get("proof") != proof:
+        return None
+    if proof_module is not None and data.get("proof_module") != proof_module:
+        return None
+    if data.get("derived") != derived:
         return None
     # Receipts from before failure targets existed describe a holds claim.
     # The proposition of a relation carries no expectation.
@@ -530,7 +546,7 @@ def relation_state(t, proof_of):
             "name the Lean module of the hypothesis predicates as `module`",
             "用 `module` 指明前提谓词所在的 Lean 模块",
         ),
-        # A cover waits for its criteria and for the model of its domain, so the
+        # A model domain waits for its model as well as the criteria, so the
         # boundary of the model is named apart from the boundary of a criterion.
         "model_boundary": lambda owner, name: t(
             f"formalize boundary `{name}` of model `{owner}`",
@@ -558,10 +574,9 @@ def relation_state(t, proof_of):
     return rows
 
 
-def derived_state(t, tasks, models, criteria, proof_of):
+def derived_state(t, tasks, models, criteria, proof_of, index):
     """What the registered relations carry from the final expected results, one row per conclusion."""
     names = {task.key: task.target for task in tasks if task.valid}
-    index = generate.render(ROOT)[1]
 
     def name(key):
         model, criterion, condition, boundary = key
@@ -584,13 +599,22 @@ def derived_state(t, tasks, models, criteria, proof_of):
                 "routes": [],
             },
         )
-        row["routes"].append(
-            {"source": name(item["source"]), "via": item["via"], "needs": item["needs"]}
-        )
+        route = {"source": name(item["source"]), "via": item["via"], "needs": item["needs"]}
+        if item.get("opposing"):
+            row["opposing"] = item["opposing"]
+        if "sources" in item:
+            route["sources"] = [name(k) for k in item["sources"]]
+            route["chain"] = item.get("chain", ())
+        row["routes"].append(route)
     for row in rows.values():
         # A route that needs nothing settles the conclusion; the others only suggest it.
         free = [route for route in row["routes"] if not route["needs"]]
         row["needs"] = [] if free else row["routes"][0]["needs"]
+        # A cover can disagree with a specialized corollary too. It
+        # never adds a second result to the site under that name.
+        if row.get("opposing"):
+            row["verdict"] = "conflict" if free else "conditional"
+            continue
         agrees = row["registered"] == row["expectation"]
         if row["registered"] is not None:
             row["verdict"] = (
@@ -632,13 +656,81 @@ def derived_state(t, tasks, models, criteria, proof_of):
             row["statement_file"] = lean_path(stated["module"])
             row |= proof_of(
                 row["target"],
-                composed=stated.get("proof"),
                 statement=stated["statement"],
                 expectation=row["expectation"],
                 boundary=row["boundary"],
             )
         row["stage"] = "waiting" if not stated else stage_of(row)
     return list(rows.values())
+
+
+def path_rows(t, index):
+    """One diagnostic per proof route, independent of registration and progress."""
+    labels = {
+        "pending": t("Pending", "待核对"),
+        "ready": t("Proof terms available", "证明项齐全"),
+        "blocked": t("Blocked", "受阻"),
+        "conflict": t("Conflict of expectations", "预期冲突"),
+    }
+    needs = {
+        "applicability": t("applicability throughout", "全域适用性"),
+        "domain": t("domain inclusion", "作用域包含"),
+        "hypotheses": t("extra hypotheses", "额外前提"),
+        "statement": t("proposition", "命题"),
+        "proof": t("proof", "证明"),
+    }
+
+    def gap_text(gap):
+        key = next(k for k in needs if k in gap)
+        return f"{needs[key]} (`{gap[key]}`)"
+
+    survey = Survey(ROOT, index=index)
+    for target in sorted(survey.choices):
+        report = survey.explain(target)
+        for path in report["candidates"]:
+            label = labels[path["status"]]
+            records = path["receipts"]
+            note = ""
+            if block := path["counterexample"]:
+                records = block["receipts"]
+                note = t(
+                    "The special case is `not_applicable`. Restricting a proposed "
+                    "`FailsClaim` with `Claim.specialize` contradicts "
+                    "`NotApplicableClaim.not_fails` on that case.",
+                    "特例上为 `not_applicable`。若全域有 `FailsClaim`，"
+                    "用 `Claim.specialize` 限制到特例后与 `NotApplicableClaim.not_fails` 矛盾。",
+                )
+            elif path["status"] == "conflict":
+                stated = report["expectation"]
+                note = t(f"Stated as `{stated}`.", f"已有命题为 `{stated}`。")
+                if path["proved_contradiction"]:
+                    label = t("Proved contradiction", "已证矛盾")
+            elif path["gaps"]:
+                note = t("Missing ", "待补 ") + t(", ", "、").join(map(gap_text, path["gaps"]))
+            if path.get("branches"):
+                details = t(", ", "、").join(
+                    f"`{b['criterion']}` `{b['expectation']}`" for b in path["branches"] if b["source"]
+                )
+                current = report.get("current_proof") or {}
+                selected = current.get("derived", {}).get("dependencies") == list(path["inputs"])
+                note = " ".join(filter(None, [
+                    t("Selected cover.", "已选用此覆盖。") if selected else "",
+                    t("The stated values rule out every branch.", "已有取值排除了全部分支。")
+                    if path["status"] == "conflict" else "",
+                    t(f"Cover exclusions on this subdomain ({details}).",
+                      f"覆盖在该子域上需排除的分支（{details}）。"),
+                    note,
+                ]))
+            yield {
+                "model": report["model"],
+                "target": target,
+                "expectation": path["expectation"],
+                "inputs": path["inputs"],
+                "status": path["status"],
+                "label": label,
+                "note": note,
+                "receipts": records,
+            }
 
 
 def shared_boundaries():
@@ -694,16 +786,6 @@ def collect(language="zh"):
     models = catalog("models", problems, language)
     criteria = catalog("criteria", problems, language)
     targets = proof_targets(ROOT)
-
-    def proof_of(key, composed=None, **claim_metadata):
-        target = targets.get(key, {})
-        # A proof registered by hand takes precedence over the composed proof of a corollary.
-        proof = target.get("proof") or composed
-        return {
-            "proof": proof.lstrip("@") if proof else None,
-            "proof_file": lean_path(target["proof_module"]) if "proof" in target else None,
-            "receipt": receipt(key, proof, **claim_metadata),
-        }
 
     claims, proposed, pending_domains = [], {}, {}
     # The shape of each entry is checked where the registry is read.  Entries that
@@ -901,25 +983,12 @@ def collect(language="zh"):
             "blockers": blockers,
             "statement": None,
             "statement_file": None,
-        } | proof_of(
-            key, statement=statement, expectation=expectation, boundary=boundary
-        )
+        }
         if not draft and not blockers:
             claim["statement"] = statement
-            claim["statement_file"] = (
-                f"Lean4QIntegrability/Tasks/{model}/{criterion}.lean"
+            claim["statement_file"] = lean_path(
+                generate.statement_module(model, criterion, boundary)
             )
-        claim["stage"] = (
-            "draft"
-            if draft
-            else "waiting"
-            if blockers
-            else "verified"
-            if claim["receipt"]
-            else "proved"
-            if claim["proof"]
-            else "stated"
-        )
         claims.append(claim)
     # A specialization refers to subdomains and a boundary that the model specs define.
     specializations = []
@@ -964,8 +1033,33 @@ def collect(language="zh"):
                             "waiting": demand[group, entry["id"], boundary],
                         }
                     )
+    index = generate.targets(ROOT)
+
+    def proof_of(key, **claim_metadata):
+        choice = selected_proof(targets.get(key, {}), index.get(key, {}))
+        proof, module = choice.get("proof"), choice.get("proof_module")
+        via = choice.get("derived")
+        return {
+            "proof": proof.lstrip("@") if proof else None,
+            "proof_file": lean_path(module) if isinstance(module, str) else None,
+            "receipt": receipt(key, **choice, **claim_metadata) if choice else None,
+            "dependencies": via.get("dependencies", [via["from"], via["relation"]]) if via else [],
+        }
+
+    for claim in claims:
+        claim.update(
+            proof_of(
+                claim["target"],
+                statement=claim["statement"],
+                expectation=claim["expectation"],
+                boundary=claim["boundary"],
+            )
+        )
+        claim["stage"] = (
+            "draft" if claim["draft"] else "waiting" if claim["blockers"] else stage_of(claim)
+        )
     relations = relation_state(t, proof_of)
-    derived = derived_state(t, registered, models, criteria, proof_of)
+    derived = derived_state(t, registered, models, criteria, proof_of, index)
     generated_targets = {
         row["target"] for row in (*claims, *relations, *derived) if row["target"]
     }
@@ -981,6 +1075,7 @@ def collect(language="zh"):
         "specializations": specializations,
         "relations": relations,
         "derived": derived,
+        "paths": list(path_rows(t, index)),
         "pending_domains": list(pending_domains.values()),
         "pending_boundaries": pending_boundaries,
         "lemmas": lemmas,
@@ -1098,6 +1193,17 @@ def render(state, language="zh"):
         label = parentheses(entry["label"]) if "label" in entry else ""
         return link(entry["title"], entry["spec"]) + label
 
+    def localized(page):
+        """The Chinese version of a knowledge page on the Chinese status page, when there is one."""
+        chinese = Path(page).with_suffix(".zh.md")
+        return chinese.as_posix() if language == "zh" and (ROOT / chinese).is_file() else page
+
+    def relation_link(r):
+        if r["kind"] == "specialization":
+            sides = f"`{r['model']}.{r['condition']}` → `{r['general_model']}.{r['general_condition']}`"
+            return link(sides, r["registry"])
+        return link(f"`{r['relation']}`", localized(r["document"]))
+
     blocks = {}
     stages = Counter(c["stage"] for c in claims)
     final = len(claims) - stages["draft"]
@@ -1207,6 +1313,14 @@ def render(state, language="zh"):
         + waiting(b["waiting"])
         for b in state["pending_boundaries"]
     )
+    blocks["waiting_relations"] = bullets(
+        relation_link(r)
+        + (parentheses(f"`{r['boundary']}`") if r["boundary"] else "")
+        + colon
+        + sep.join(r["blockers"])
+        for r in relations
+        if r["stage"] == "waiting"
+    )
     blocks["statements"] = bullets(
         f"`{c['target']}`" + colon + link(c["statement"], c["statement_file"])
         for c in (*claims, *relations, *corollaries)
@@ -1299,11 +1413,6 @@ def render(state, language="zh"):
     def subdomain(model, condition):
         return f"{named(model)} `{condition}`"
 
-    def localized(page):
-        """The Chinese version of a knowledge page on the Chinese status page, when there is one."""
-        chinese = Path(page).with_suffix(".zh.md")
-        return chinese.as_posix() if language == "zh" and (ROOT / chinese).is_file() else page
-
     blocks["specializations"] = table(
         t(
             ["Special side", "General side", "Boundary", "Parameter map", "Progress"],
@@ -1326,11 +1435,20 @@ def render(state, language="zh"):
         ),
     )
     def stated(r):
-        """A relation in one line: the criteria it joins and, for a cover, its domain."""
+        """The criteria and the domain of the assertion on the listed boundary."""
         if r["kind"] == "covers":
             listed = t(", ", "、").join(named(criterion) for criterion in r["criteria"])
             return f"{listed} `covers` {subdomain(r['model'], r['condition'])}"
-        return f"{named(r['from'])} `{r['kind']}` {named(r['to'])}"
+        text = f"{named(r['from'])} `{r['kind']}` {named(r['to'])}"
+        if "domain" in r:
+            domain = r["domain"]
+            scope = (
+                subdomain(domain["model"], domain["condition"])
+                if domain["kind"] == "model"
+                else t("all chain families", "全部链族")
+            )
+            text += parentheses(scope)
+        return text
 
     blocks["criterion_relations"] = table(
         t(
@@ -1339,7 +1457,7 @@ def render(state, language="zh"):
         ),
         (
             [
-                link(f"`{r['relation']}`", localized(r["document"])),
+                relation_link(r),
                 stated(r),
                 f"`{r['boundary']}`" if r["boundary"] else "",
                 t("yes", "有") if r["extra_hypotheses"] else t("none", "无"),
@@ -1349,6 +1467,8 @@ def render(state, language="zh"):
         ),
     )
     needs = {
+        "cover": t("independent proofs of the cover, containment and all exclusions",
+                   "独立的覆盖、域包含及各分支排除证明"),
         "hypotheses": t(
             "the extra hypotheses hold on the whole subdomain", "额外前提在子域上处处成立"
         ),
@@ -1358,15 +1478,25 @@ def render(state, language="zh"):
     }
 
     def route(r):
-        text = f"`{r['source']}`" + t(" by ", " 经 ") + f"`{r['via']['target']}`"
+        sources = sep.join(f"`{name}`" for name in r.get("sources", [r["source"]]))
+        steps = (r["via"]["target"], *r.get("chain", ()))
+        text = sources + t(" by ", " 经 ") + sep.join(f"`{name}`" for name in steps)
         if r["needs"]:
             text += parentheses(
                 t("needs: ", "还需要：") + sep.join(needs[n] for n in r["needs"])
             )
         return text
 
+    path_status = {}
+    for path in state["paths"]:
+        key = path["target"], path["expectation"]
+        path_status.setdefault(key, set()).add(path["status"])
+
     def verdict(d):
         registered = f"`{d['registered']}`"
+        if d["verdict"] == "conflict" and (expected := d.get("opposing")):
+            return t(f"Conflicting expectations (corollary `{expected}`)",
+                     f"预期冲突（已有推论为 `{expected}`）")
         if d["verdict"] == "consistent":
             return t("Agrees with the registered ", "与登记一致：") + f"`{d['target']}`"
         if d["verdict"] == "conflict":
@@ -1380,6 +1510,10 @@ def render(state, language="zh"):
                 f"**前提待核对**：登记为 {registered}",
             )
         if d["verdict"] == "conditional":
+            if "cover" in d["needs"]:
+                return t("Awaiting independent proofs.", "待补独立证明。")
+            if path_status.get((d["target"], d["expectation"])) == {"blocked"}:
+                return t("Not stated. See blocked paths below.", "未生成命题。见下方受阻路径。")
             return t(
                 "Not stated: register an expected result to prove it",
                 "未生成命题，登记一条预期结果后证明",
@@ -1402,6 +1536,29 @@ def render(state, language="zh"):
                 verdict(d),
             ]
             for d in derived
+        ),
+    )
+
+    def path_evidence(p):
+        details = [p["note"]]
+        for name, path in p["receipts"].items():
+            details.append(link(f"`{name}`", path) if path else f"`{name}` ({awaiting_receipt})")
+        return " ".join(details).strip()
+
+    blocks["paths"] = table(
+        t(
+            ["Target", "Candidate", "Path status", "Premises in order", "Evidence and gaps"],
+            ["目标", "候选取值", "路径状态", "依次所用的前提", "依据与缺口"],
+        ),
+        (
+            [
+                f"`{p['target']}`",
+                f"`{p['expectation']}`",
+                p["label"],
+                " → ".join(f"`{name}`" for name in p["inputs"]),
+                path_evidence(p),
+            ]
+            for p in state["paths"]
         ),
     )
     blocks["lemmas"] = table(
