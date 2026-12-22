@@ -128,3 +128,17 @@ For self-adjoint families $A,B$, cyclicity of the trace gives the covariance per
 On rings with nearest-neighbor blockade, fix $n$ and convert the local matrices in either direction separately for each of the $n+1$ families, allowing each its own bounds. Take the maximum of their thresholds and the commutation threshold for this group. The operators $Q_a$ themselves are unchanged, so self-adjointness, pairwise commutation and the variance of every fixed real combination are preserved. This proves equivalence for each $n$ and hence for the full hierarchy.
 
 Sanatani, Chiba and Shiraishi discuss infinitely many local conserved quantities in the thermodynamic limit as a characterization of integrability for short-range systems. Here the integrable label refers to the existence of arbitrarily large finite groups under the stated quasilocality and independence tests. It makes no claim about determining the full spectrum. [`Sanatani2026b`, Sec. IV](https://arxiv.org/pdf/2411.02163v1#page=4)
+
+## Lean correspondence
+
+| Specification | Lean declaration |
+| --- | --- |
+| Scope | `Applicable` requires unbounded allowed lengths, self-adjoint physical Hamiltonians and on-site dimension at least two. At each length the physical basis must be nonempty and `PhysicalChainFamily.ShiftInvariant` requires the projector to commute with the full right shift. |
+| Unconstrained lengths | `IdentityOnFull` checks each length separately. Whenever the physical projector is the identity, the columns of the embedding must be the corresponding computational basis vectors. `basisWord` gives the same word for a full basis and for the subtype selecting every word. |
+| Translation and trace | `translation` compresses the right shift. Under `ShiftInvariant` it is unitary and its power at the length of the ring is the identity. `translationAverage` uses powers and their adjoints. `Physical.centered` and `Physical.hsSquared` use the normalized physical trace. |
+| Quasilocality | `QL` fixes a length threshold and two real constants for the family. `DensityConverges` tests full-space representatives entrywise at each fixed radius. `embedDensity` starts at the negative radius and compresses the odd interval. `densitySum` uses radii strictly below the integer half-length. Both squared norm bounds apply after compression. |
+| Independence | `Independent` tests `PositiveVariance` on each fixed nonzero real combination. `lengthFilter` takes the limit over all allowed lengths. For self-adjoint families, `variancePerSite_eq_hsSquared` identifies the variance with the squared centered norm divided by the length. |
+| Counts | `Satisfies` quantifies over positive counts before `Charges` chooses the group and its commutation threshold. Energy is the zeroth member. `Charges.mono` retains fewer additional directions by extending test vectors by zeros. |
+| Three-state rings | [`Qutrit.hierarchy`](../../Lean4QIntegrability/Criteria/QuasilocalHierarchy/Qutrit/Hierarchy.lean) proves applicability and the full hierarchy for the diagonal pair sums in the sixth test case. The proof computes the finite-length variance form and uses one density layer per direction. |
+
+The registered declaration is `QuasilocalHierarchy.periodic`. [Lean definitions](../../Lean4QIntegrability/Criteria/QuasilocalHierarchy/Basic.lean) · [Densities](../../Lean4QIntegrability/Core/Quasilocal/Density.lean) · [Groups](../../Lean4QIntegrability/Core/Quasilocal/Charges.lean) · [Test case proofs](../../Lean4QIntegrability/Criteria/QuasilocalHierarchy/Examples.lean)

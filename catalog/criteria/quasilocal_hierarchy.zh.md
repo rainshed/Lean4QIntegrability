@@ -128,3 +128,17 @@ $$
 在最近邻阻塞环上，固定任意 $n$，对 $n+1$ 个算符族分别作局部矩阵的双向转换，各自取界。将各方向的阈值和对易阈值取最大值，作为这一组的共同阈值。算符 $Q_a$ 本身不变，故自伴性、两两对易性和每个固定实线性组合的方差都保持不变。由此得到每个 $n$ 下的等价性，进而得到整个层级的等价性。
 
 Sanatani、Chiba 和 Shiraishi 讨论了用热力学极限中的无穷多个局域守恒量刻画短程系统的可积性。这里的可积标签表示，按上述准局域性和独立性要求，可找到任意大的有限组。能否据此确定完整能谱仍待研究。[`Sanatani2026b`，第 IV 节](https://arxiv.org/pdf/2411.02163v1#page=4)
+
+## Lean 对照
+
+| 自然语言表述 | Lean 声明 |
+| --- | --- |
+| 适用范围 | `Applicable` 要求允许链长无上界、物理哈密顿量自伴且单点维数至少为二。各链长的物理基须非空，`PhysicalChainFamily.ShiftInvariant` 要求投影与全链右移对易。 |
+| 无约束尺寸 | `IdentityOnFull` 逐个链长核对。每当物理投影为恒等算符时，嵌入的各列必须是对应的计算基向量。对于完整基和选中全部字符串的子类型，`basisWord` 给出相同的字符串。 |
+| 平移和迹 | `translation` 压缩全链右移。在 `ShiftInvariant` 条件下它是酉算符，取环长次幂后为恒等算符。`translationAverage` 使用平移的幂及其伴随。`Physical.centered` 和 `Physical.hsSquared` 使用归一化物理迹。 |
+| 准局域性 | `QL` 为每个算符族固定链长阈值和两个实常数。`DensityConverges` 在每个固定半径上检验全空间代表元逐矩阵元收敛。`embedDensity` 从负半径处开始嵌入奇数长度的区间并压缩。`densitySum` 只取严格小于链长一半向下取整的半径。两个范数平方的界都用于压缩后的算符。 |
+| 独立性 | `Independent` 对每个固定非零实系数组合检验 `PositiveVariance`。`lengthFilter` 沿所有允许链长取极限。对于自伴算符族，`variancePerSite_eq_hsSquared` 给出方差等于中心化后的范数平方除以链长。 |
+| 数量 | `Satisfies` 先对正整数个数作全称量化，再由 `Charges` 选取整组算符和对易阈值。第零项是能量。`Charges.mono` 用补零延拓系数向量的方式保留较少的额外方向。 |
+| 三态环链 | [`Qutrit.hierarchy`](../../Lean4QIntegrability/Criteria/QuasilocalHierarchy/Qutrit/Hierarchy.lean) 证明第六个测试用例中的对角双点算符和满足适用范围和完整层级条件。证明直接计算有限链长上的方差二次型，每个方向使用一层密度。 |
+
+登记的声明为 `QuasilocalHierarchy.periodic`。[Lean 定义](../../Lean4QIntegrability/Criteria/QuasilocalHierarchy/Basic.lean) · [密度](../../Lean4QIntegrability/Core/Quasilocal/Density.lean) · [守恒量组](../../Lean4QIntegrability/Core/Quasilocal/Charges.lean) · [测试用例证明](../../Lean4QIntegrability/Criteria/QuasilocalHierarchy/Examples.lean)

@@ -1,0 +1,14 @@
+{
+  "payload": {
+    "stage": "reference",
+    "prompt_sha256": "d8913e5e1e400e0cdf3ed295b0f93b52ef8d79a55abbf26d8a07f7d9ff93e001",
+    "model": "gpt-6.2-astra",
+    "session": "01a29edb-a736-7b70-a5ae-f9c985096000",
+    "answer": {
+      "applicable": "fun H : PhysicalChainFamily .periodic =>\n  (∀ (M : ℕ), ∃ (L : ℕ), L ∈ H.sizes ∧ M ≤ L) ∧\n  (∀ (L : ℕ) (hL : L ∈ H.sizes), Matrix.IsHermitian (H.hamiltonian L hL)) ∧\n  2 ≤ H.dim ∧\n  (∀ (L : ℕ) (hL : L ∈ H.sizes), Nonempty (H.Basis L hL) ∧ H.ShiftInvariant L hL ∧ (∀ (hf : H.labels L hL = Physical.Labels.full), ∀ (i : Fin L → Fin H.dim) (j : H.Basis L hL), H.J L hL i j = (1 : Matrix (Fin L → Fin H.dim) (Fin L → Fin H.dim) ℂ) i (cast (congrArg Physical.Basis hf) j)))",
+      "property": "fun H : PhysicalChainFamily .periodic => ∀ (n : ℕ), 1 ≤ n → H.Charges n",
+      "rationale": "Length positivity, a shared finite on-site dimension and isometry are carried by the input type. The scope additionally requires unbounded lengths, Hermitian Hamiltonians, dimension at least two, and a nonzero shift-invariant physical space at every allowed length. At each length with full labels, the cast identifies the physical basis with the full-chain basis so the embedding can be required to equal the identity entrywise. Quantifying over n before applying Charges permits a fresh choice of n additional conserved quantities for each positive n."
+    }
+  },
+  "signature": "-----BEGIN SSH SIGNATURE-----\nU1NIU0lHAAAAAQAAADMAAAALc3NoLWVkMjU1MTkAAAAgPJwlJwePOOMTLvqUpnoeymKsEg\nmsrp01mHkWU3ogxWAAAAAZbGVhbi1mb3JtYWxpemF0aW9uLXJldmlldwAAAAAAAAAGc2hh\nNTEyAAAAUwAAAAtzc2gtZWQyNTUxOQAAAEAs5PcRQn0Cvo/usnjht4rCsFq+SnYJdtEnIK\n4L0fvdvhUVM/BM6ol/sPamUwGfj/zwlGfYb5syCyRQXXTydQ4A\n-----END SSH SIGNATURE-----\n"
+}

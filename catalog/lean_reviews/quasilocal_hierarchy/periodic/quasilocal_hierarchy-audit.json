@@ -1,0 +1,263 @@
+{
+  "payload": {
+    "stage": "quasilocal_hierarchy-audit",
+    "parent": "b085815802103879578eee2a21686a853bb61a521fb0fc050dc0a54b3090595e",
+    "prompt_sha256": "f52414cd3fb288ace0d111bf83965adb81c2ee7fbba6178598165f2d8d6ea7b1",
+    "model": "gpt-6.2-astra",
+    "session": "01a29ee2-9f2f-74b2-8f38-c58fbdb86070",
+    "answer": {
+      "checks": {
+        "applicable": {
+          "status": "match",
+          "location": "Scope 1–4; Applicable, IdentityOnFull, basisWord",
+          "evidence": "The family supplies positive lengths, one finite on-site dimension and isometries. Applicable requires unbounded lengths, Hermitian Hamiltonians, d ≥ 2 and, at every allowed length, a nonempty basis, shift invariance and canonical embedding whenever JJ† = I.",
+          "left_to_right": "A nonzero physical space supplies a basis element. Its shift-invariant image has a projector commuting with the shift. At a full-image length the specified identity embedding has the required computational-word columns.",
+          "right_to_left": "Read the physical space from the basis and J. Nonemptiness and J†J = I give 1 ≤ dim phys ≤ d^L. IdentityOnFull enforces the identity separately at every full-image length, including when other lengths are constrained."
+        },
+        "property": {
+          "status": "match",
+          "location": "Criterion condition; Satisfies, Charges, QL, Independent",
+          "evidence": "For each positive n, Charges chooses n+1 Hermitian families including energy, quasilocality witnesses for each direction, one eventual exact commutation threshold and positive limiting variance for each fixed nonzero real combination.",
+          "left_to_right": "Index the published tuple by Fin(n+1) and supply its witnesses at the requested n.",
+          "right_to_left": "Read index zero as energy and the other n indices as additional charges. The existential choices occur inside the count quantifier, so different counts may use different groups."
+        },
+        "negation": {
+          "status": "match",
+          "location": "Both natural negations; blind.negation; Satisfies and Charges",
+          "evidence": "On an applicable family, failure requires one positive count for which all groups fail. A failed independence test uses a vector fixed across lengths, which may depend on the group.",
+          "left_to_right": "At a failing count, take any tuple. If it passes Hermiticity, energy equality, QL and eventual commutation, negating Independent gives a nonzero vector for which every positive candidate limit fails.",
+          "right_to_left": "If every tuple has a listed obstruction, none witnesses Charges. Failure of eventual commutation means a violating length exists beyond every proposed threshold."
+        },
+        "uniformity": {
+          "status": "match",
+          "location": "QL, DensityConverges, Charges, Independent, PositiveVariance, lengthFilter",
+          "evidence": "B, K, ρ and the density array are chosen per direction before testing lengths and radii. The limit matrix is chosen per fixed radius. The commutation threshold serves every pair. The variance limit may depend on the fixed vector.",
+          "left_to_right": "Use the published constants unchanged on every allowed tail and apply entrywise convergence on that same length filter.",
+          "right_to_left": "The Lean witnesses supply each bound uniformly in L and r. Taking the maximum of finitely many thresholds gives a common tail if desired. No witness must work for two different counts."
+        },
+        "core": {
+          "status": "match",
+          "location": "Core.Physical.{Compression,Translation,Thermodynamic}; Core.Quasilocal.{Density,Charges}; Op.embed",
+          "evidence": "Compression is J†YJ. The site map for density index t is (L−r+t) mod L, and Op.embed requires matching words off that interval. densitySum uses Fin(L/2). The normalized trace divides by physical basis cardinality. lengthFilter pulls atTop back to allowed lengths.",
+          "left_to_right": "The right shift compressed to an invariant image is unitary, so the inverse powers in the published average equal the adjoints in translationAverage. The physical squared norm and the variance of a Hermitian combination are real, so taking the real part preserves them.",
+          "right_to_left": "Expanding centeredPerSite, hsSquared and variancePerSite gives the published normalizations. DensityConverges tests the uncompressed local matrix entries, while QL bounds the compressed layers and the whole-ring residual."
+        },
+        "clause_placement": {
+          "status": "match",
+          "location": "periodic = Criterion.mk Applicable Satisfies",
+          "evidence": "Unboundedness, Hamiltonian Hermiticity and embedding requirements enter applicability. Quasilocality, eventual commutation and independence enter the property.",
+          "left_to_right": "Scope witnesses establish the first projection. A hierarchy witness establishes the second.",
+          "right_to_left": "The projections recover the two published clauses separately. A full qubit family with H = 0 is applicable even though its energy direction fails independence."
+        },
+        "typed_scope": {
+          "status": "match",
+          "location": "registered_boundaries.periodic; type of QuasilocalHierarchy.periodic; PhysicalChainFamily.mk",
+          "evidence": "The periodic entry takes a physical chain family with a fixed dimension, length set, embeddings and Hamiltonians. The scope allows arbitrary interaction range.",
+          "left_to_right": "Represent the specified periodic family in product-word coordinates, with physical coordinates supplied by its embedding. Fixed model parameters are already reflected in this family.",
+          "right_to_left": "The boundary index fixes periodic rings. Operator families use the supplied physical spaces at the supplied positive lengths. There is no further range bound or quantification across parameter choices."
+        },
+        "degeneracy": {
+          "status": "match",
+          "location": "Applicable.Nonempty requirement; Physical.centered; Independent",
+          "evidence": "An empty physical basis fails scope. A one-dimensional physical space can satisfy scope, but all its centered operators vanish. Scalar energy also obstructs independence in larger spaces.",
+          "left_to_right": "In a scalar energy direction, choose the energy coordinate vector. Its variance per site is identically zero and cannot converge to a positive value on an unbounded length set.",
+          "right_to_left": "This vector violates Independent for every group containing that energy. A zero-variance vector for just one proposed group excludes only that witness."
+        },
+        "lean_crosswalk": {
+          "status": "match",
+          "location": "Published Lean correspondence; original IdentityOnFull versus reference.applicable",
+          "evidence": "The original checks JJ† = I at each length and uses basisWord for both label constructors. The reference reconstruction checks only labels = full. Its property agrees with Satisfies.",
+          "left_to_right": "The original implies the reference identity test: with full labels, J is a square isometry, hence JJ† = I, and basisWord is the identity.",
+          "right_to_left": "The reference implication fails for selected labels admitting every word and J equal to minus the canonical embedding. Then JJ† = I, but the reference guard is vacuous. The original rejects this representation as the published correspondence requires. This is a counterexample to the reconstruction, not to the registration."
+        },
+        "0:structure:applicable.domain": {
+          "status": "match",
+          "location": "Tree 0 applicability input",
+          "evidence": "The tree gives chainFamily and specifies periodic in its settings. The entry fixes periodic in the type.",
+          "left_to_right": "Package the periodic family's physical spaces, embeddings and Hamiltonians in PhysicalChainFamily.periodic coordinates.",
+          "right_to_left": "Read those fields as the tree's single chain family at its fixed boundary and parameter values."
+        },
+        "0:structure:applicable.body": {
+          "status": "match",
+          "location": "Tree 0 scope conjunction; PhysicalChainFamily.mk and Applicable",
+          "evidence": "Some tree conjuncts describe the representation. The remaining predicates are regrouped by length. The constructor carries positivity, fixed dimension and isometry.",
+          "left_to_right": "Use unboundedness to supply L for each M. At each L use a physical basis element, Hermiticity, projector commutation and canonical full-image columns to establish the grouped predicates.",
+          "right_to_left": "Split the grouped predicates at each L. Word-indexed matrices realize the tensor factors, the periodic index fixes the ring, and the input supplies the model's whole physical space. Neither formulation restricts interaction range."
+        },
+        "0:structure:property.domain": {
+          "status": "match",
+          "location": "Tree 0 property input; Satisfies",
+          "evidence": "Both evaluate one family on the registered periodic boundary.",
+          "left_to_right": "Use the same H, its allowed lengths and its physical embeddings as the argument to Satisfies.",
+          "right_to_left": "Forget the explicit boundary type index to read the group on the tree's periodic H."
+        },
+        "0:structure:property.body.domain": {
+          "status": "match",
+          "location": "Tree 0 count binder; blind positive-count binder; Satisfies",
+          "evidence": "The tree and original use n ∈ ℕ guarded by 1 ≤ n. The blind tree restricts the domain directly.",
+          "left_to_right": "At a positive count apply the implication with its positivity proof.",
+          "right_to_left": "Given a natural count and a proof of 1 ≤ n, instantiate the restricted universal. Zero incurs no obligation."
+        },
+        "0:structure:property.body.depends": {
+          "status": "match",
+          "location": "Tree 0 count dependency [H] versus blind []",
+          "evidence": "H is already fixed in both trees. The set of required counts is all positive naturals for each H.",
+          "left_to_right": "For a fixed H instantiate its universal at any positive integer, independently of how that integer was selected.",
+          "right_to_left": "For any H and any qualifying n, use the universal for that H. The tuple still depends on both H and n."
+        },
+        "0:structure:property.body.body": {
+          "status": "match",
+          "location": "Tree 0 guarded property; Charges, QL, Independent",
+          "evidence": "The tree types Q as Hermitian and centers each summand. Lean states Hermiticity as a conjunct and centers the real combination. The blind tree groups the three tail conditions by length.",
+          "left_to_right": "Erase the Hermitian subtype, retain its proofs, enumerate directions by Fin(n+1), and combine the three tail predicates at each L. Linearity of normalized trace identifies the two centered sums.",
+          "right_to_left": "Bundle each matrix with its Hermiticity proof. Project the three tail predicates separately and use the same radius-wise limit matrices. The common commutation threshold and fixed-vector limits transfer unchanged."
+        },
+        "1:structure:applicable.domain": {
+          "status": "match",
+          "location": "Tree 1 applicability input",
+          "evidence": "The scope explicitly selects the same periodic boundary as the system type.",
+          "left_to_right": "Encode its periodic chain and fixed physical coordinates in the typed input.",
+          "right_to_left": "Take the typed input's size set, Hamiltonians and embeddings as the periodic instance of chainFamily."
+        },
+        "1:structure:applicable.body": {
+          "status": "match",
+          "location": "Tree 1 dimension witness and per-length scope; Applicable",
+          "evidence": "The tree's d is the family's fixed dimension. The physical image may fill the chain or be a shift-invariant subspace. IdentityOnFull applies length by length.",
+          "left_to_right": "Identify the common site dimension with H.dim. A full image commutes with translation automatically. A proper invariant image also has commuting projector because the finite-dimensional shift is unitary. Use the prescribed identity columns at full lengths.",
+          "right_to_left": "Choose d = H.dim. The isometry and nonempty basis supply the dimension bounds. Commuting projector gives invariant image, and a full projector triggers the canonical embedding for either label representation."
+        },
+        "1:structure:property.domain": {
+          "status": "match",
+          "location": "Tree 1 property input",
+          "evidence": "The family in the tree is evaluated on periodic rings with its specified physical spaces.",
+          "left_to_right": "Use that periodic family's representation for the argument of Satisfies.",
+          "right_to_left": "Interpret the physical matrices of the typed argument on the very same lengths and spaces in the tree."
+        },
+        "1:structure:property.body.domain": {
+          "status": "match",
+          "location": "Tree 1 natural count and positivity guard",
+          "evidence": "Both the restriction and the implication test exactly n ≥ 1.",
+          "left_to_right": "Discharge the guard with the positive count's defining inequality.",
+          "right_to_left": "Introduce the natural n and its guard, then apply the positive-count statement."
+        },
+        "1:structure:property.body.body": {
+          "status": "match",
+          "location": "Tree 1 property tuple, pointwise energy equality and witness dependencies",
+          "evidence": "Pointwise energy equality is family equality by extensionality. The bounds and density array are jointly chosen for a fixed direction. Their sequential existential binders impose no uniformity across directions.",
+          "left_to_right": "Use extensionality for Q₀ = H, extract Hermiticity from the tuple type and use the tree's B, K, ρ and array as successive witnesses. Evaluate each fixed-radius matrix limit at each entry.",
+          "right_to_left": "Evaluate family equality at each L, restore Hermitian subtypes and package the successive witnesses as one tuple per direction. Split the tail conjunction and retain the same limits and commutation threshold."
+        },
+        "probe:case-100": {
+          "status": "match",
+          "location": "Test row 1",
+          "evidence": "The probe correctly accepts both 2k total and 2k additional directions.",
+          "left_to_right": "Choose k with 2k ≥ n+1, retain energy and n others, and extend coefficient vectors by zeros.",
+          "right_to_left": "A full hierarchy supplies the requested even groups at counts 2k−1 and 2k respectively."
+        },
+        "probe:case-101": {
+          "status": "match",
+          "location": "Test row 2",
+          "evidence": "The probe correctly rejects the property at the specified count.",
+          "left_to_right": "Each otherwise qualifying group has its own fixed vector with zero variance limit, contradicting PositiveVariance.",
+          "right_to_left": "A successful group at this count would give a positive limit even for its alleged failing vector, contradicting uniqueness of limits."
+        },
+        "probe:case-102": {
+          "status": "match",
+          "location": "Test row 3",
+          "evidence": "The probe correctly rejects this group despite finite-ring linear independence.",
+          "left_to_right": "For the coordinate vector, squaring o(√L) and dividing by L gives o(1).",
+          "right_to_left": "Independence would force that quotient to tend to some c > 0, incompatible with the stated norm scaling."
+        },
+        "probe:case-103": {
+          "status": "match",
+          "location": "Test row 4",
+          "evidence": "The probe correctly rejects the proposed group for unequal subsequential limits.",
+          "left_to_right": "Limits 1 and 2 for the same vector rule out its full-set limit.",
+          "right_to_left": "PositiveVariance along all allowed lengths forces both subsequences tending to infinity to have the same limit."
+        },
+        "probe:case-104": {
+          "status": "match",
+          "location": "Test row 5; densitySum and QL",
+          "evidence": "At L = 7 the probe gives radii 0, 1, 2 and squared residual bound Cρ³, with C the published K.",
+          "left_to_right": "Integer half-length is 3, so the strict radius cutoff excludes 3.",
+          "right_to_left": "Fin(7/2) enumerates those three radii and the residual exponent 7/2 evaluates to 3."
+        },
+        "probe:case-105": {
+          "status": "match",
+          "location": "Test row 6; Qutrit.hierarchy",
+          "evidence": "The probe gives the published threshold 2n+4, exact one-layer expansion and variance (4/9)∑vₐ².",
+          "left_to_right": "At separation s = a+1 < L/2, distinct unordered bonds are trace-orthogonal. Each has squared norm (2/3)², giving the layer bound with K = (4/9)ρ^(−s).",
+          "right_to_left": "The translated layer average gives the centered charge divided by L with zero residual. Diagonality gives exact commutation and the variance formula is positive for every fixed nonzero v."
+        },
+        "probe:case-106": {
+          "status": "match",
+          "location": "Test row 7",
+          "evidence": "The product vector is shift-fixed, hence its projector commutes with translation. The probe correctly qualifies the scope conclusion and rejects the property.",
+          "left_to_right": "Every physical matrix is scalar, so centering gives zero. The energy coordinate already obstructs n = 1.",
+          "right_to_left": "Any purported group would require a positive limit for that coordinate. The product-vector premise supplies shift invariance but does not itself establish length unboundedness or Hamiltonian Hermiticity."
+        },
+        "probe:contrast": {
+          "status": "match",
+          "location": "Cross-row comparison of cases 101–103 and 106",
+          "evidence": "The probe distinguishes rejecting a witness from rejecting every witness at a count.",
+          "left_to_right": "Case 101 covers every group by hypothesis and case 106 by scalar centering. Cases 102 and 103 provide an obstruction for one group each.",
+          "right_to_left": "One successful group defeats a proposed all-groups obstruction at its count. Scaling a vector by 1/L changes the coefficient with length and cannot invalidate the original fixed-vector test."
+        }
+      },
+      "candidate": {
+        "family": "All positive periodic qubit lengths with the full physical space, J = I and H_L = L I.",
+        "applicable": true,
+        "property": false,
+        "derivation": "Lengths are unbounded, the spaces are nonempty, the projector is I and each H_L is Hermitian. Its normalized trace is L. Thus centered energy vanishes at every length and the fixed energy coordinate has zero variance for every proposed group at n = 1."
+      },
+      "mutations": [
+        {
+          "change": "Require the QL translation-average equality at every allowed length.",
+          "discriminating_test": "Use the published full qutrit family, replacing only H₂ by Z on site zero. The original hierarchy passes and the mutant fails.",
+          "reason": "Keep the published witnesses on every sufficiently long ring and set Q₀ = H everywhere. This finite modification preserves the limits and eventual bounds. At L = 2 the translation average of Z₀/2 is (Z₀+Z₁)/4, which differs from Z₀/2."
+        },
+        {
+          "change": "Choose one common positive variance limit before quantifying over nonzero coefficient vectors.",
+          "discriminating_test": "On the published qutrit family test the energy vector e₀ and twice that vector. The original hierarchy passes and the mutant fails.",
+          "reason": "Their limits are 4/9 and 16/9. Every candidate must contain the same energy, so choosing different additional directions cannot produce one common limit."
+        },
+        {
+          "change": "Move the requirement of positive limiting energy variance from independence into applicability by requiring PositiveVariance(H) in scope and testing independence only on vectors with a nonzero additional component.",
+          "discriminating_test": "Evaluate the applicability projection on the full qubit family H_L = L I. The original returns true and the mutant returns false.",
+          "reason": "All geometric and Hermiticity scope conditions hold. The energy coordinate has zero centered variance, which in the original obstructs the property."
+        }
+      ],
+      "coverage": [
+        {
+          "row": 1,
+          "evidence": "The published crosswalk cites Charges.mono. Zero extension proves inheritance of independence for either count convention. Case 100 is a reasoning probe."
+        },
+        {
+          "row": 2,
+          "evidence": "Case 101 checks the mathematical obstruction for every tuple at one count. A singular limiting covariance gives a fixed kernel vector for that tuple. No row-specific theorem statement or numerical run is supplied."
+        },
+        {
+          "row": 3,
+          "evidence": "The cited Lean identity variancePerSite_eq_hsSquared supplies the Hermitian variance formula. Case 102 applies it to the coordinate vector and the stated little-o hypothesis."
+        },
+        {
+          "row": 4,
+          "evidence": "Case 103 uses uniqueness of limits and restriction to subsequences tending to infinity. The values 1 and 2 are hypotheses, not numerical measurements."
+        },
+        {
+          "row": 5,
+          "evidence": "The displayed Lean definitions reduce directly at L = 7. Case 104 agrees with the exact arithmetic; no matrix simulation is needed."
+        },
+        {
+          "row": 6,
+          "evidence": "The specification attributes applicability and the full hierarchy to the Lean theorem Qutrit.hierarchy. Case 105 independently gives the mathematical layer and trace calculations. The supplied declaration graph does not include that theorem's proof body."
+        },
+        {
+          "row": 7,
+          "evidence": "Case 106 uses the exact scalar-centering identity and shift invariance of the product line. The supplied evidence gives the mathematical obstruction without a row-specific theorem statement or numerical probe."
+        }
+      ]
+    }
+  },
+  "signature": "-----BEGIN SSH SIGNATURE-----\nU1NIU0lHAAAAAQAAADMAAAALc3NoLWVkMjU1MTkAAAAgPJwlJwePOOMTLvqUpnoeymKsEg\nmsrp01mHkWU3ogxWAAAAAZbGVhbi1mb3JtYWxpemF0aW9uLXJldmlldwAAAAAAAAAGc2hh\nNTEyAAAAUwAAAAtzc2gtZWQyNTUxOQAAAECm600kZFJ7St48J4M9Y0PbbFO51hDhUtFZrg\nBNuCg8CiK5ONYqMQjDC+tGpuUC97GHuuBpNRgQa2qIiOFYlSEE\n-----END SSH SIGNATURE-----\n"
+}

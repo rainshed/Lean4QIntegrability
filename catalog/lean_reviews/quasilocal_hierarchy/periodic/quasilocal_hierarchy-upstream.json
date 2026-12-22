@@ -1,0 +1,836 @@
+{
+  "payload": {
+    "target": "quasilocal_hierarchy",
+    "specification": {
+      "sections": {
+        "Criterion condition": "39787f5363e2c85cbd71d8eccba793b53a007d7ab7bec8c45f2fff444e24b405",
+        "Scope": "bae475977ffd72ba741826f49e3fb0baf610f05cc5a39cadbc3e92da5dc95c32",
+        "Test cases": "e7407dcbfdf38793e49b85df8f7851b4fdbde5b8c2158a1bf2b7025e9cb5e211",
+        "Lean correspondence": "5bd10d7ba0eb50f9d2f090037e194e9ac6f945ba126b564824435a39cf1e648a"
+      },
+      "catalogs": {
+        "catalog/sites.md": {
+          "General conventions": "a0eccd1afa063ca5e944530cf0ca9f84bd0a0a5d18e3472001b1808fe70c00e1"
+        },
+        "catalog/boundaries.md": {
+          "General conventions": "da2f130ac71e9a3606bb1afd6a931bc4dcb79ecb5a319472c82d5c3ae07de5e3",
+          "periodic": "e432af0173b38df0d878f76f1f8b0aa14455ad18f44d4f81e2fe37541e0076bc"
+        },
+        "catalog/terms.md": {
+          "General conventions": "e2cf260420e001622b7ab8988c7b435a01928eff7c32251eb64dd5a15cf4e955",
+          "chainFamily": "9bd5919c1ebc95b6675f4fae708ab0d08d8f7045fa11d0b2410e4bf41eafdeac",
+          "localSpace": "4cf0238ab8db8b94ea43d6863846c980f0645dfa6ad8ab694f1da963b32b23f1",
+          "densitySum": "81925e882d283f725c725000673ececa50a5fa423eebb3bd93816f45a1ffce54"
+        }
+      }
+    },
+    "upstream_payload_sha256": "4040ff33eb7b78cdafd5dbb45802d0a811365cac29c1ae11157135de8354b25d",
+    "evidence": {
+      "trees": [
+        {
+          "applicable": {
+            "op": "given",
+            "name": "H",
+            "domain": "chainFamily",
+            "depends": [],
+            "body": {
+              "op": "and",
+              "args": [
+                {
+                  "op": "atom",
+                  "text": "@H 是一个模型在固定边界、固定模型参数值下的链族；其允许长度集记为 @H.S，物理空间记为 @H.phys[L]。模型参数须在模型指定的定义域内；本材料没有另给参数域，也没有要求对不同参数值统一选择见证。以下 Nat={0,1,2,...}。"
+                },
+                {
+                  "op": "atom",
+                  "text": "设定表：on-site degrees of freedom 为 Any，使用所给目录的一般张量积约定；各站点空间相同，不同站点上的算符交换。不能将不满足此约定的费米自由度纳入 Any。"
+                },
+                {
+                  "op": "atom",
+                  "text": "设定表：boundary(@H)=periodic。长度 L 的站点为 0,...,L−1，指标模 L；每个局部项对所有站点求和。短链上重合的乘积形式因子按书写次序相乘，重复出现的项分别计数；多站点形式要求其站点模 L 后仍互异。"
+                },
+                {
+                  "op": "atom",
+                  "text": "设定表：物理约束可以不存在，也可以在每个允许长度上对单站点平移不变。使用模型指定的整个物理空间，不额外选择能量、动量或其他扇区。"
+                },
+                {
+                  "op": "atom",
+                  "text": "设定表：interaction range 为 Any，不施加有限程或固定程的额外限制。"
+                },
+                {
+                  "op": "and",
+                  "args": [
+                    {
+                      "op": "atom",
+                      "text": "前提1：@H.S ⊆ {1,2,3,...}。"
+                    },
+                    {
+                      "op": "forall",
+                      "name": "M",
+                      "domain": "Nat",
+                      "depends": [
+                        "H"
+                      ],
+                      "body": {
+                        "op": "exists",
+                        "name": "L",
+                        "domain": "@H.S",
+                        "depends": [
+                          "H",
+                          "M"
+                        ],
+                        "body": {
+                          "op": "atom",
+                          "text": "前提1：@L ≥ @M；因此允许长度集非空且无界。"
+                        }
+                      }
+                    }
+                  ]
+                },
+                {
+                  "op": "forall",
+                  "name": "L",
+                  "domain": "@H.S",
+                  "depends": [
+                    "H"
+                  ],
+                  "body": {
+                    "op": "atom",
+                    "text": "前提2：@H[@L] ∈ End(@H.phys[@L])，且 @H[@L]†=@H[@L]。"
+                  }
+                },
+                {
+                  "op": "atom",
+                  "text": "前提3：@H.d ∈ Nat，2 ≤ @H.d < ∞；@H.V=Complex^(@H.d)，所有站点和所有长度使用这个固定空间。其有序基为 |0>,...,|@H.d−1>，全链空间为 @H.V^{⊗L}，采用站点0最显著的字典序乘积基。"
+                },
+                {
+                  "op": "forall",
+                  "name": "L",
+                  "domain": "@H.S",
+                  "depends": [
+                    "H"
+                  ],
+                  "body": {
+                    "op": "and",
+                    "args": [
+                      {
+                        "op": "atom",
+                        "text": "前提4：0 < dim(@H.phys[@L]) ≤ (@H.d)^@L；@H.J[@L]:@H.phys[@L]→@H.V^{⊗@L} 是模型固定的等距嵌入，@H.J[@L]†@H.J[@L]=I_phys。"
+                      },
+                      {
+                        "op": "atom",
+                        "text": "前提4：@H.Pi[@L]=@H.J[@L]@H.J[@L]†，且 [@H.Pi[@L],U_@L]=0，其中 U_@L 是全链向右移动一站点的周期平移。"
+                      },
+                      {
+                        "op": "implies",
+                        "args": [
+                          {
+                            "op": "atom",
+                            "text": "模型在长度 @L 不施加物理约束。"
+                          },
+                          {
+                            "op": "atom",
+                            "text": "@H.phys[@L]=@H.V^{⊗@L}，@H.J[@L]=id_{@H.V^{⊗@L}}，不论其他允许长度是否施加约束。"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          "property": {
+            "op": "given",
+            "name": "H",
+            "domain": "chainFamily",
+            "depends": [],
+            "body": {
+              "op": "forall",
+              "name": "n",
+              "domain": "Nat",
+              "depends": [
+                "H"
+              ],
+              "body": {
+                "op": "implies",
+                "args": [
+                  {
+                    "op": "atom",
+                    "text": "@n ≥ 1。@n 计额外方向，包含能量的总方向数为 @n+1。"
+                  },
+                  {
+                    "op": "exists",
+                    "name": "Q",
+                    "domain": "∏_{a∈{0,...,@n}} ∏_{L∈@H.S} Herm(@H.phys[L])",
+                    "depends": [
+                      "H",
+                      "n"
+                    ],
+                    "body": {
+                      "op": "exists",
+                      "name": "Bc",
+                      "domain": "Nat",
+                      "depends": [
+                        "H",
+                        "n",
+                        "Q"
+                      ],
+                      "body": {
+                        "op": "and",
+                        "args": [
+                          {
+                            "op": "and",
+                            "args": [
+                              {
+                                "op": "atom",
+                                "text": "条款1：@Q[0]=@H，作为定义在整个 @H.S 上的算符族相等。绑定 @Q 的定义域要求每个 @Q[a,L] 都作用在模型指定的整个物理空间上且自伴。"
+                              },
+                              {
+                                "op": "forall",
+                                "name": "a",
+                                "domain": "{0,...,@n}",
+                                "depends": [
+                                  "H",
+                                  "n",
+                                  "Q"
+                                ],
+                                "body": {
+                                  "op": "exists",
+                                  "name": "B",
+                                  "domain": "Nat",
+                                  "depends": [
+                                    "H",
+                                    "n",
+                                    "Q",
+                                    "a"
+                                  ],
+                                  "body": {
+                                    "op": "exists",
+                                    "name": "K",
+                                    "domain": "Real_{>0}",
+                                    "depends": [
+                                      "H",
+                                      "n",
+                                      "Q",
+                                      "a",
+                                      "B"
+                                    ],
+                                    "body": {
+                                      "op": "exists",
+                                      "name": "rho",
+                                      "domain": "(0,1) ⊂ Real",
+                                      "depends": [
+                                        "H",
+                                        "n",
+                                        "Q",
+                                        "a",
+                                        "B",
+                                        "K"
+                                      ],
+                                      "body": {
+                                        "op": "exists",
+                                        "name": "dens",
+                                        "domain": "∏_{r∈Nat} ∏_{L∈@H.S} End((Complex^(@H.d))^{⊗(2r+1)})",
+                                        "depends": [
+                                          "H",
+                                          "n",
+                                          "Q",
+                                          "a",
+                                          "B",
+                                          "K",
+                                          "rho"
+                                        ],
+                                        "body": {
+                                          "op": "and",
+                                          "args": [
+                                            {
+                                              "op": "forall",
+                                              "name": "r",
+                                              "domain": "Nat",
+                                              "depends": [
+                                                "H",
+                                                "n",
+                                                "Q",
+                                                "a",
+                                                "B",
+                                                "K",
+                                                "rho",
+                                                "dens"
+                                              ],
+                                              "body": {
+                                                "op": "exists",
+                                                "name": "dlim",
+                                                "domain": "End((Complex^(@H.d))^{⊗(2@r+1)})",
+                                                "depends": [
+                                                  "H",
+                                                  "n",
+                                                  "Q",
+                                                  "a",
+                                                  "B",
+                                                  "K",
+                                                  "rho",
+                                                  "dens",
+                                                  "r"
+                                                ],
+                                                "body": {
+                                                  "op": "atom",
+                                                  "text": "QL条件1：lim_{L→∞, L∈@H.S} @dens[@r,L]=@dlim，在固定有序乘积基中逐矩阵元收敛。@r 在极限前固定；极限是所选全空间局部矩阵代表的极限，不只是压缩后的极限。"
+                                                }
+                                              }
+                                            },
+                                            {
+                                              "op": "forall",
+                                              "name": "L",
+                                              "domain": "{L∈@H.S : L≥@B}",
+                                              "depends": [
+                                                "H",
+                                                "n",
+                                                "Q",
+                                                "a",
+                                                "B",
+                                                "K",
+                                                "rho",
+                                                "dens"
+                                              ],
+                                              "body": {
+                                                "op": "atom",
+                                                "text": "QL条件2：E_{@H,@L}((@Q[@a,@L]−τ_{@H,@L}(@Q[@a,@L])I_phys)/@L)=(@Q[@a,@L]−τ_{@H,@L}(@Q[@a,@L])I_phys)/@L，在 End(@H.phys[@L]) 中相等。这里 τ_{@H,@L} 是 Tr_phys/dim(@H.phys[@L])，I_phys 是该物理空间的恒等算符；T_{@H,@L}=@H.J[@L]†U_@L@H.J[@L] 为酉算符且其 @L 次幂为 I_phys，E_{@H,@L} 是其 0,...,@L−1 次共轭作用的算术平均。"
+                                              }
+                                            },
+                                            {
+                                              "op": "forall",
+                                              "name": "L",
+                                              "domain": "{L∈@H.S : L≥@B}",
+                                              "depends": [
+                                                "H",
+                                                "n",
+                                                "Q",
+                                                "a",
+                                                "B",
+                                                "K",
+                                                "rho",
+                                                "dens"
+                                              ],
+                                              "body": {
+                                                "op": "forall",
+                                                "name": "r",
+                                                "domain": "{r∈Nat : 0≤r<floor(@L/2)}",
+                                                "depends": [
+                                                  "H",
+                                                  "n",
+                                                  "Q",
+                                                  "a",
+                                                  "B",
+                                                  "K",
+                                                  "rho",
+                                                  "dens",
+                                                  "L"
+                                                ],
+                                                "body": {
+                                                  "op": "atom",
+                                                  "text": "QL条件3：||iota_{@H,@r,@L}(@dens[@r,@L])||²_{2,@H,@L} ≤ @K·@rho^@r。这里 iota_{@H,@r,@L}=@H.J[@L]† Embed_{@r,@L}(·) @H.J[@L]；Embed 按 −@r,...,@r 的顺序模 @L 放置局部矩阵，其余站点放恒等。平方范数为物理归一化迹 τ_{@H,@L}(Y†Y)，故界约束压缩后的物理算符，不要求所选全空间代表满足同一范数界。"
+                                                }
+                                              }
+                                            },
+                                            {
+                                              "op": "forall",
+                                              "name": "L",
+                                              "domain": "{L∈@H.S : L≥@B}",
+                                              "depends": [
+                                                "H",
+                                                "n",
+                                                "Q",
+                                                "a",
+                                                "B",
+                                                "K",
+                                                "rho",
+                                                "dens"
+                                              ],
+                                              "body": {
+                                                "op": "atom",
+                                                "text": "QL条件4：||(@Q[@a,@L]−τ_{@H,@L}(@Q[@a,@L])I_phys)/@L − E_{@H,@L}(∑_{0≤r<floor(@L/2)} iota_{@H,r,@L}(@dens[r,@L]))||²_{2,@H,@L} ≤ @K·@rho^{floor(@L/2)}。这是物理算符的平方归一化 Hilbert–Schmidt 范数；允许余项支撑整个环。@B、@K、@rho 对长度和半径统一。半径 r≥floor(@L/2) 的数组项不参与该长度的和，可以但不必须设为零；对每个固定半径这只涉及有限多个允许长度。"
+                                              }
+                                            }
+                                          ]
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            ]
+                          },
+                          {
+                            "op": "forall",
+                            "name": "L",
+                            "domain": "{L∈@H.S : L≥@Bc}",
+                            "depends": [
+                              "H",
+                              "n",
+                              "Q",
+                              "Bc"
+                            ],
+                            "body": {
+                              "op": "forall",
+                              "name": "a",
+                              "domain": "{0,...,@n}",
+                              "depends": [
+                                "H",
+                                "n",
+                                "Q",
+                                "Bc",
+                                "L"
+                              ],
+                              "body": {
+                                "op": "forall",
+                                "name": "b",
+                                "domain": "{0,...,@n}",
+                                "depends": [
+                                  "H",
+                                  "n",
+                                  "Q",
+                                  "Bc",
+                                  "L",
+                                  "a"
+                                ],
+                                "body": {
+                                  "op": "atom",
+                                  "text": "条款2：[@Q[@a,@L],@Q[@b,@L]]=0，在 End(@H.phys[@L]) 中精确成立。@Bc 是整个组的共同阈值。"
+                                }
+                              }
+                            }
+                          },
+                          {
+                            "op": "forall",
+                            "name": "v",
+                            "domain": "Real^{@n+1} \\ {0}",
+                            "depends": [
+                              "H",
+                              "n",
+                              "Q"
+                            ],
+                            "body": {
+                              "op": "exists",
+                              "name": "c",
+                              "domain": "Real_{>0}",
+                              "depends": [
+                                "H",
+                                "n",
+                                "Q",
+                                "v"
+                              ],
+                              "body": {
+                                "op": "atom",
+                                "text": "条款3：lim_{L→∞, L∈@H.S} τ_{@H,L}((∑_{a=0}^{@n} @v[a]·(@Q[a,L]−τ_{@H,L}(@Q[a,L])I_phys))²)/L = @c。归一化迹在整个模型物理空间 @H.phys[L] 上取；@v 是取极限前固定的非零实向量，不能随长度变化。@c 有限且严格正，可以依赖 @v；极限沿全部允许长度，不允许改取某个子序列。"
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          "negation": "在 applicable 成立的同一固定链族 H 上，足以且等价地否定 property 的陈述是：存在一个整数 n≥1，使得不存在包含能量的 n+1 个自伴族同时满足条款1、2、3。等价地，对这个 n，每个满足 Q0=H、所有 Qa 都满足上述 QL、并从某共同阈值起在每个允许长度精确两两交换的候选组，都存在一个依赖该组但不依赖长度的固定 v∈Real^{n+1}\\{0}，使其组合的方差每站点不能沿整个 S 收敛到有限严格正数。令 f_v(L)=τ_L((∑_{a=0}^n v_a·(Q_{a,L}−τ_L(Q_{a,L})I_L))²)/L；其失败可以严格写成：对每个有限 c>0，存在 ε>0，使对每个 M∈Nat 都存在 L∈S、L≥M，满足 |f_v(L)−c|≥ε。趋于零、趋于正无穷、或者两个无界允许子序列上出现不同极限，均可提供这种失败证据。这里 v 可以随候选组改变，无须存在对全部候选组通用的 v；但仅在单个组中找到失败方向通常只否定该组。若某个 n 根本没有满足条款1、2的组，也直接否定 property；例如能量 H 自身不满足 QL 或没有有限严格正的极限方差，已足以否定。有限个短链异常不否定只要求最终成立的条件；允许长度不无界、物理空间为零、边界不属于 periodic 或投影不与单站点平移交换，则属于适用范围失败，不能作为适用范围内否定 property 的证据。不同 n 可以重新选择整个组、各方向的密度及其极限、界和阈值；证明否定不能额外要求这些组嵌套或来自同一个无限序列。"
+        },
+        {
+          "applicable": {
+            "op": "given",
+            "name": "H",
+            "domain": "chainFamily",
+            "depends": [],
+            "body": {
+              "op": "and",
+              "args": [
+                {
+                  "op": "atom",
+                  "text": "@H 是边界和模型参数取值均已固定的一维链族，S(@H) 为其允许长度集合，@H(L) 作用于该长度的物理空间 P(@H,L)。"
+                },
+                {
+                  "op": "atom",
+                  "text": "@H 的格点自由度可取目录中任一符合一般约定的类型，全链空间为相同格点空间的张量积，不同格点上的算符对易，采用目录规定的有序乘积基和算符放置约定。"
+                },
+                {
+                  "op": "atom",
+                  "text": "boundary(@H)=periodic。长度 L 的环上格点为 0,…,L−1，指标模 L，局部项对每个起点各计一次。短环上同址乘积按书写顺序相乘，多格点矩阵的放置要求取模后各格点仍互异。"
+                },
+                {
+                  "op": "forall",
+                  "name": "L",
+                  "domain": "S(@H)",
+                  "depends": [
+                    "H"
+                  ],
+                  "body": {
+                    "op": "or",
+                    "args": [
+                      {
+                        "op": "atom",
+                        "text": "@H 在长度 @L 无物理约束。"
+                      },
+                      {
+                        "op": "atom",
+                        "text": "@H 在长度 @L 的物理约束所选子空间在全链单格点右平移 U(@H,@L) 下不变。"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "op": "atom",
+                  "text": "@H 的相互作用范围任意，不附加有限程或统一范围上界。"
+                },
+                {
+                  "op": "atom",
+                  "text": "S(@H) ⊆ {1,2,3,…}。"
+                },
+                {
+                  "op": "forall",
+                  "name": "M",
+                  "domain": "Nat",
+                  "depends": [],
+                  "body": {
+                    "op": "exists",
+                    "name": "L",
+                    "domain": "S(@H)",
+                    "depends": [
+                      "H",
+                      "M"
+                    ],
+                    "body": {
+                      "op": "atom",
+                      "text": "@L ≥ @M。"
+                    }
+                  }
+                },
+                {
+                  "op": "forall",
+                  "name": "L",
+                  "domain": "S(@H)",
+                  "depends": [
+                    "H"
+                  ],
+                  "body": {
+                    "op": "atom",
+                    "text": "@H(@L) ∈ End(P(@H,@L)) 且 @H(@L)† = @H(@L)。"
+                  }
+                },
+                {
+                  "op": "exists",
+                  "name": "d",
+                  "domain": "Nat",
+                  "depends": [
+                    "H"
+                  ],
+                  "body": {
+                    "op": "and",
+                    "args": [
+                      {
+                        "op": "atom",
+                        "text": "2 ≤ @d < ∞，@H 的所有允许长度和所有格点共用固定空间 V(@H)=ℂ^@d，基按 |0⟩,…,|@d−1⟩ 排列。"
+                      },
+                      {
+                        "op": "forall",
+                        "name": "L",
+                        "domain": "S(@H)",
+                        "depends": [
+                          "H"
+                        ],
+                        "body": {
+                          "op": "and",
+                          "args": [
+                            {
+                              "op": "atom",
+                              "text": "全链空间 K(@H,@L)=(ℂ^@d)^{⊗@L}，模型指定的物理空间 P(@H,@L) 满足 1 ≤ dim P(@H,@L) ≤ @d^@L。"
+                            },
+                            {
+                              "op": "atom",
+                              "text": "模型固定 J(@H,@L):P(@H,@L)→K(@H,@L)，且 J(@H,@L)†J(@H,@L)=I_{P(@H,@L)}。"
+                            },
+                            {
+                              "op": "atom",
+                              "text": "Π(@H,@L)=J(@H,@L)J(@H,@L)† ∈ End(K(@H,@L))，且 [Π(@H,@L),U(@H,@L)]=0，其中 U(@H,@L) 为全链环形单格点右平移。"
+                            },
+                            {
+                              "op": "implies",
+                              "args": [
+                                {
+                                  "op": "atom",
+                                  "text": "@H 在长度 @L 无物理约束。"
+                                },
+                                {
+                                  "op": "and",
+                                  "args": [
+                                    {
+                                      "op": "atom",
+                                      "text": "P(@H,@L)=K(@H,@L)。"
+                                    },
+                                    {
+                                      "op": "atom",
+                                      "text": "J(@H,@L)=id_{K(@H,@L)}，与其他允许长度是否有约束无关。"
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          "property": {
+            "op": "given",
+            "name": "H",
+            "domain": "chainFamily",
+            "depends": [],
+            "body": {
+              "op": "forall",
+              "name": "n",
+              "domain": "Nat",
+              "depends": [],
+              "body": {
+                "op": "implies",
+                "args": [
+                  {
+                    "op": "atom",
+                    "text": "@n ≥ 1。"
+                  },
+                  {
+                    "op": "exists",
+                    "name": "Q",
+                    "domain": "∏_{a=0}^{@n} ∏_{L∈S(@H)} Herm(P(@H,L))",
+                    "depends": [
+                      "H",
+                      "n"
+                    ],
+                    "body": {
+                      "op": "exists",
+                      "name": "Bc",
+                      "domain": "Nat",
+                      "depends": [
+                        "H",
+                        "n",
+                        "Q"
+                      ],
+                      "body": {
+                        "op": "and",
+                        "args": [
+                          {
+                            "op": "and",
+                            "args": [
+                              {
+                                "op": "forall",
+                                "name": "L",
+                                "domain": "S(@H)",
+                                "depends": [
+                                  "H"
+                                ],
+                                "body": {
+                                  "op": "atom",
+                                  "text": "@Q(0,@L)=@H(@L) ∈ Herm(P(@H,@L))。@Q 共含 @n+1 个自伴算符族，能量占第 0 个方向。"
+                                }
+                              },
+                              {
+                                "op": "forall",
+                                "name": "a",
+                                "domain": "{0,…,@n}",
+                                "depends": [
+                                  "n"
+                                ],
+                                "body": {
+                                  "op": "exists",
+                                  "name": "B",
+                                  "domain": "Nat",
+                                  "depends": [
+                                    "H",
+                                    "n",
+                                    "Q",
+                                    "a"
+                                  ],
+                                  "body": {
+                                    "op": "exists",
+                                    "name": "K",
+                                    "domain": "Real_{>0}",
+                                    "depends": [
+                                      "H",
+                                      "n",
+                                      "Q",
+                                      "a"
+                                    ],
+                                    "body": {
+                                      "op": "exists",
+                                      "name": "rho",
+                                      "domain": "{x∈Real:0<x<1}",
+                                      "depends": [
+                                        "H",
+                                        "n",
+                                        "Q",
+                                        "a"
+                                      ],
+                                      "body": {
+                                        "op": "exists",
+                                        "name": "dens",
+                                        "domain": "∏_{r∈ℤ_{≥0}} ∏_{L∈S(@H)} End(V(@H)^{⊗(2r+1)})",
+                                        "depends": [
+                                          "H",
+                                          "n",
+                                          "Q",
+                                          "a",
+                                          "B",
+                                          "K",
+                                          "rho"
+                                        ],
+                                        "body": {
+                                          "op": "and",
+                                          "args": [
+                                            {
+                                              "op": "forall",
+                                              "name": "r",
+                                              "domain": "ℤ_{≥0}",
+                                              "depends": [],
+                                              "body": {
+                                                "op": "exists",
+                                                "name": "dlim",
+                                                "domain": "End(V(@H)^{⊗(2@r+1)})",
+                                                "depends": [
+                                                  "H",
+                                                  "n",
+                                                  "Q",
+                                                  "a",
+                                                  "dens",
+                                                  "r"
+                                                ],
+                                                "body": {
+                                                  "op": "atom",
+                                                  "text": "lim_{L→∞, L∈S(@H)} @dens(@r,L)=@dlim，在固定的有序乘积基中逐矩阵元收敛。此处固定 @r，极限针对压缩前的代表矩阵。"
+                                                }
+                                              }
+                                            },
+                                            {
+                                              "op": "forall",
+                                              "name": "L",
+                                              "domain": "{l∈S(@H):l≥@B}",
+                                              "depends": [
+                                                "H",
+                                                "B"
+                                              ],
+                                              "body": {
+                                                "op": "atom",
+                                                "text": "E(@H,@L;X(@Q,@a,@L))=X(@Q,@a,@L) ∈ End(P(@H,@L))。这里 τ(@H,@L;Y)=Tr_{P(@H,@L)}(Y)/dim P(@H,@L)，X(@Q,@a,@L)=(@Q(@a,@L)−τ(@H,@L;@Q(@a,@L))I_{P(@H,@L)})/@L，T(@H,@L)=J(@H,@L)†U(@H,@L)J(@H,@L)，E(@H,@L;Y)=(1/@L)∑_{j=0}^{@L−1} T(@H,@L)^j Y T(@H,@L)^{−j}。"
+                                              }
+                                            },
+                                            {
+                                              "op": "forall",
+                                              "name": "L",
+                                              "domain": "{l∈S(@H):l≥@B}",
+                                              "depends": [
+                                                "H",
+                                                "B"
+                                              ],
+                                              "body": {
+                                                "op": "forall",
+                                                "name": "r",
+                                                "domain": "{s∈ℤ_{≥0}:s<⌊@L/2⌋}",
+                                                "depends": [
+                                                  "L"
+                                                ],
+                                                "body": {
+                                                  "op": "atom",
+                                                  "text": "‖ι(@H,@r,@L;@dens(@r,@L))‖²_{2,@L} ≤ @K·@rho^@r。这里 ι(@H,@r,@L;M)=J(@H,@L)† Embed(@r,@L;M) J(@H,@L)，Embed 将 M 按 −@r,…,@r 的顺序模 @L 放置于全链，其余格点作用为恒等。物理算符 Y 的 ‖Y‖²_{2,@L}=Tr_{P(@H,@L)}(Y†Y)/dim P(@H,@L)。"
+                                                }
+                                              }
+                                            },
+                                            {
+                                              "op": "forall",
+                                              "name": "L",
+                                              "domain": "{l∈S(@H):l≥@B}",
+                                              "depends": [
+                                                "H",
+                                                "B"
+                                              ],
+                                              "body": {
+                                                "op": "atom",
+                                                "text": "‖X(@Q,@a,@L)−E(@H,@L;D(@H,@dens,@L))‖²_{2,@L} ≤ @K·@rho^{⌊@L/2⌋}，其中 D(@H,@dens,@L)=∑_{s∈ℤ,0≤s<⌊@L/2⌋} ι(@H,s,@L;@dens(s,@L)) ∈ End(P(@H,@L))。X 为该方向中心化后除以 @L 的物理算符，E 为物理平移平均，平方范数为物理归一化 Hilbert–Schmidt 平方范数。余项可支撑在整个环上。"
+                                              }
+                                            }
+                                          ]
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            ]
+                          },
+                          {
+                            "op": "forall",
+                            "name": "L",
+                            "domain": "{l∈S(@H):l≥@Bc}",
+                            "depends": [
+                              "H",
+                              "Bc"
+                            ],
+                            "body": {
+                              "op": "forall",
+                              "name": "a",
+                              "domain": "{0,…,@n}",
+                              "depends": [
+                                "n"
+                              ],
+                              "body": {
+                                "op": "forall",
+                                "name": "b",
+                                "domain": "{0,…,@n}",
+                                "depends": [
+                                  "n"
+                                ],
+                                "body": {
+                                  "op": "atom",
+                                  "text": "[@Q(@a,@L),@Q(@b,@L)]=0 ∈ End(P(@H,@L))，即在该物理空间上精确对易。"
+                                }
+                              }
+                            }
+                          },
+                          {
+                            "op": "forall",
+                            "name": "v",
+                            "domain": "Real^{@n+1}∖{0}",
+                            "depends": [
+                              "n"
+                            ],
+                            "body": {
+                              "op": "exists",
+                              "name": "c",
+                              "domain": "Real_{>0}",
+                              "depends": [
+                                "H",
+                                "n",
+                                "Q",
+                                "v"
+                              ],
+                              "body": {
+                                "op": "atom",
+                                "text": "令 A(L)=∑_{a=0}^{@n} @v(a)@Q(a,L) ∈ Herm(P(@H,L))，τ(@H,L;Y)=Tr_{P(@H,L)}(Y)/dim P(@H,L)。则 lim_{L→∞, L∈S(@H)} τ(@H,L;(A(L)−τ(@H,L;A(L))I_{P(@H,L)})²)/L = @c，且 0<@c<∞。向量 @v 在取全体允许长度上的极限前固定。"
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          "negation": "在 applicable(H) 成立的前提下，¬property(H) 等价于存在一个固定整数 n≥1，使得对每个定义在全部 S 上的 n+1 元自伴物理算符族 Q=(Q₀,…,Qₙ) 和每个 Bc∈ℕ，至少出现以下一种失败。① Q₀≠H，或存在 a∈{0,…,n} 使 QL(Qₐ) 不成立。后者意味着对任意候选 B∈ℕ、K>0、0<ρ<1 及全部半径和允许长度上的代表矩阵族，至少有一个固定半径的代表矩阵无逐项极限，或某个 L∈S、L≥B 的中心化单位长度算符不满足平移平均等式，或某个这样的 L 和 0≤r<⌊L/2⌋ 的压缩密度平方范数超过 Kρʳ，或某个这样的 L 的余项平方范数超过 Kρ^{⌊L/2⌋}。② 存在 L∈S、L≥Bc 及 a,b∈{0,…,n} 使物理空间上的对易子非零。③ 存在一个可依赖于该组 Q、但不随 L 改变的 v∈ℝ^{n+1}∖{0}，使 A(L)=∑ₐvₐQₐ(L) 的 V_L=Tr_phys((A(L)−τ_L(A(L))I_L)²)/(L dim P_L) 沿整个 S 没有有限严格正的极限。精确地说，对每个 c∈ℝ_{>0} 均存在 ε>0，使对每个 M∈ℕ 均存在 L∈S、L≥M 且 |V_L−c|≥ε。特别地，证明某个 n 下所有满足前两条的组均有这样的失败方向就足够，包括根本不存在满足前两条的组的情形。仅否定一个候选组通常不够。若适用前提失败，只能判定超出适用范围。"
+        }
+      ]
+    }
+  },
+  "signature": "-----BEGIN SSH SIGNATURE-----\nU1NIU0lHAAAAAQAAADMAAAALc3NoLWVkMjU1MTkAAAAgPJwlJwePOOMTLvqUpnoeymKsEg\nmsrp01mHkWU3ogxWAAAAAZbGVhbi1mb3JtYWxpemF0aW9uLXJldmlldwAAAAAAAAAGc2hh\nNTEyAAAAUwAAAAtzc2gtZWQyNTUxOQAAAEBPbpMwIXnitfD58xJSwwtnDfzq6dPUcnA5Mh\ns3/QkKR2LTIwJcvDgb+vLgnzsUMpqi2/aL3k6jwAZ4+nLY3H8F\n-----END SSH SIGNATURE-----\n"
+}
