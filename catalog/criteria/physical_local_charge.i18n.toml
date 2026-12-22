@@ -1,19 +1,19 @@
 ["/a-nontrivial-physical-local-conserved-quantity"]
-en = "a0f9400366dba51357c4ea53d971a08e2e39777dd322f489797b4eba55d7bfad"
-zh = "17cdbc1c31bf161c5e2cc443f238545424c38e456108f8a51c25a7fad3c57c81"
+en = "0dfca366607fecc750d3eb7abf9d1862284a86e4c5d5765b865c1462373f3aaa"
+zh = "ee6e49d2b2ca13e195f2adbc68501a3e6794cf89bc44e71a78b0b58c5a418b37"
 
 ["/a-nontrivial-physical-local-conserved-quantity/criterion-condition"]
-en = "b162261fd4c7c98a25db239de4f8f2f953c10104c1358248cbfc59e4b9d1347b"
-zh = "b585c087f194afe1fadcfb91b57b005f19ae43e3d77d216682fad23049bd7e75"
+en = "828c8da9342ff1f432bf9ac87de4c036f0e08d591b2a4c9b33f70e03eade549c"
+zh = "21303182062acc4094471b65110570afbb60005de9bf993a04c73013afd4157a"
 
 ["/a-nontrivial-physical-local-conserved-quantity/scope"]
-en = "ef869801c55faed1e5394a0ee2eee864e84a6b8cbd399849ecc3b0a45ac88044"
-zh = "5069d10d6dfaec1bd35d1eac03f15fedfff65fb5f842a4b4b615f2e862ccc983"
+en = "ac027814f9705c82e99c6a65aa694dce49df6a2ed0010f3030398006960cbdfb"
+zh = "2e1fdcc70000faa3c0ee5aa815943ea6e6e94256fb85c8b11b4ae9c83026e662"
 
 ["/a-nontrivial-physical-local-conserved-quantity/test-cases"]
-en = "a6371ab0d819d7a0224acb2e715ff1428d93b9d7b5ce523cad98d5874d463b8d"
-zh = "9f491ddbfdb27152ecc1d4782467a43fdf79b2065de3c8541754d378a86cb803"
+en = "d61da92d8c3d87b2920e99d762f08eb89c9ad32b5e969f23dbc49f7956c09caa"
+zh = "6bce4c00ca99861a60dba234d334a4d6c42520c11987acaf212986046086bc8a"
 
 ["/a-nontrivial-physical-local-conserved-quantity/sources-and-rationale"]
-en = "446d432fb66aae2641d5563c813e4883d991699df3b160246e8990af7f878d42"
-zh = "138310699d0a0de0935a24b8d715f2aafbe9b47bd98c1ca912ce2a6774b66f0e"
+en = "fb0f547846c1459f012f8339e0f1d7c98a2ca068454b40cff3175f8e57a576f1"
+zh = "6ea01ba0f7587ed1b49d56b5243bbb99949ffedbe93be13ee54a9691c7f4c53b"
