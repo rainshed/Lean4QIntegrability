@@ -393,6 +393,15 @@
     "Lean4QIntegrability.Blockade.centeredStart": "def bf50e2f266623d64",
     "Lean4QIntegrability.Blockade.centeredStart_next": "theorem 9f929da62518b9c2"
   },
+  "Lean4QIntegrability.Core.Blockade.CenteredRingSum": {
+    "Lean4QIntegrability.BlockadeFamily.CenteredRingSum": "def adb53c7e825c541f",
+    "Lean4QIntegrability.BlockadeFamily.CenteredRingSum.of_shift": "theorem 2b5db8dde0046be1",
+    "Lean4QIntegrability.BlockadeFamily.CenteredRingSum.positiveVariance": "theorem 83800d71d1f3e718",
+    "Lean4QIntegrability.BlockadeFamily.CenteredRingSum.ql": "theorem 2ab3279bf23149be",
+    "Lean4QIntegrability.BlockadeFamily.CenteredRingSum.realCombination": "theorem ba57feedfa5f20f3",
+    "Lean4QIntegrability.BlockadeFamily.EventuallyRingSum.centeredRingSum": "theorem b50aea5026742593",
+    "Lean4QIntegrability.BlockadeFamily.centerMap": "private def 35dd8d4c3b96957e"
+  },
   "Lean4QIntegrability.Core.Blockade.Commutator": {
     "Lean4QIntegrability.Blockade.compress_lie_of_commute_left": "theorem ea932f8952fdfa39",
     "Lean4QIntegrability.Blockade.conjTranspose_mem_localSpace": "theorem ac45575e90e21ddc",
@@ -644,8 +653,14 @@
     "Lean4QIntegrability.PhysicalChainFamily.eventually_realCombination_ne_scalar": "theorem 3693aecb95c0b22b",
     "Lean4QIntegrability.PhysicalChainFamily.realCombination_ne_scalar": "theorem 6432c60fdc350469"
   },
+  "Lean4QIntegrability.Core.Blockade.RingCurrent": {
+    "Lean4QIntegrability.BlockadeFamily.charges_one_of_ring_current": "theorem 670819d57297dd2f"
+  },
   "Lean4QIntegrability.Core.Blockade.RingHierarchy": {
     "Lean4QIntegrability.BlockadeFamily.charges_of_ring_densities": "theorem 04b1a90a9c1f3285"
+  },
+  "Lean4QIntegrability.Core.Blockade.RingPair": {
+    "Lean4QIntegrability.BlockadeFamily.charges_one_of_centeredRingSums": "theorem 7a878de515dc62ae"
   },
   "Lean4QIntegrability.Core.Blockade.RingPatch": {
     "Lean4QIntegrability.Blockade.RingPatch.diagonalDifference": "theorem 810f62f5546c6871",

@@ -1,5 +1,6 @@
 module
 
+public import Lean4QIntegrability.Core.Blockade.RingCurrent
 public import Lean4QIntegrability.Core.Blockade.RingHierarchy
 public import Lean4QIntegrability.Core.Blockade.SectionBands
 public import Lean4QIntegrability.Core.Blockade.SectionGenerator
