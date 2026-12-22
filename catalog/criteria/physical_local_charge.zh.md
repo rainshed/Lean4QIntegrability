@@ -15,24 +15,39 @@ $$
 
 这里 $k$ 是非负整数。全链局域空间 $\mathcal L_{L,k}$（`localSpace`）是恒等算符和所有支撑落在环上至多 $k$ 个连续格点内的算符的复线性张成。它的像 $W_{L,k}$ 是压缩局域空间（`compressedLocalSpace`）。平凡算符（`trivialCharge`）形如 $\alpha I_L+\beta H_L$，其中 $\alpha,\beta\in\mathbb C$ 可依赖尺寸和算符。
 
-$$
-\exists k\in\mathbb N_0,\quad \exists B\in\mathbb N,\quad
-\forall L\in S,\quad L\ge B\ \Longrightarrow\
-\exists Q\in W_{L,k}\setminus\mathcal T_L,\qquad [H_L,Q]=0.
-$$
+固定允许链长 $L$ 和范围上界 $k$，定义
 
-同一范围上界 $k$ 必须适用于所有达到阈值 $B$ 的允许尺寸。每个尺寸可以分别选取见证。
+$$
+E(H_L,k)\ \Longleftrightarrow\
+\exists Q\in W_{L,k},\quad [H_L,Q]=0\ \land\ Q\notin\mathcal T_L.
+$$
 
 候选 $Q$ 可取 $W_{L,k}$ 中的任意复算符，无需自伴或平移不变。系数可随格点和尺寸变化。对易子在物理空间上计算。全链代表元 $A$ 无需保持物理空间，也无需满足守恒方程。
 
-在固定尺寸和范围上，额外方向数为
+判别条件为
 
 $$
-d_{L,k}=\dim_{\mathbb C}\{Q\in W_{L,k}:[H_L,Q]=0\}
-       -\dim_{\mathbb C}(W_{L,k}\cap\mathcal T_L).
+\exists k\in\mathbb N_0,\quad \exists B\in\mathbb N,\quad
+\forall L\in S,\quad L\ge B\ \Longrightarrow\ E(H_L,k).
 $$
 
-第二个子空间包含于第一个。减去交空间的维数也适用于 $H_L$ 为标量算符或 $H_L\notin W_{L,k}$ 的情形。这个尺寸和范围内存在非平凡的对易算符当且仅当 $d_{L,k}>0$。
+同一范围上界 $k$ 必须适用于所有达到阈值 $B$ 的允许尺寸。每个尺寸可以分别选取见证 $Q$。
+
+等价地，在固定尺寸和范围上，令
+
+$$
+\begin{aligned}
+Z_{L,k}&=\{Q\in W_{L,k}:[H_L,Q]=0\},\\
+d_{L,k}&=\dim_{\mathbb C}Z_{L,k}-\dim_{\mathbb C}(W_{L,k}\cap\mathcal T_L).
+\end{aligned}
+$$
+
+$$
+E(H_L,k)\ \Longleftrightarrow\ Z_{L,k}\not\subseteq\mathcal T_L
+\ \Longleftrightarrow\ d_{L,k}>0.
+$$
+
+见证恰好是 $Z_{L,k}$ 中不属于 $\mathcal T_L$ 的元素。所有平凡算符都与 $H_L$ 对易，所以 $W_{L,k}\cap\mathcal T_L=Z_{L,k}\cap\mathcal T_L$。在有限维空间中，这个交空间是 $Z_{L,k}$ 的真子空间当且仅当 $d_{L,k}>0$。减去交空间的维数也适用于 $H_L$ 为标量算符或 $H_L\notin W_{L,k}$ 的情形。
 
 ## 适用范围
 

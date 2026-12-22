@@ -15,24 +15,39 @@ $$
 
 Here $k$ is a nonnegative integer. The full-chain local space $\mathcal L_{L,k}$ (`localSpace`) is the complex span of the identity and all operators supported within at most $k$ consecutive sites on the ring. Its image $W_{L,k}$ is the compressed local space (`compressedLocalSpace`). The trivial operators (`trivialCharge`) are $\alpha I_L+\beta H_L$ for $\alpha,\beta\in\mathbb C$ that may depend on the length and the operator.
 
-$$
-\exists k\in\mathbb N_0,\quad \exists B\in\mathbb N,\quad
-\forall L\in S,\quad L\ge B\ \Longrightarrow\
-\exists Q\in W_{L,k}\setminus\mathcal T_L,\qquad [H_L,Q]=0.
-$$
+For a fixed allowed length $L$ and range bound $k$, define
 
-One range bound $k$ must work for all allowed lengths at or above $B$. Each length can have its own witness.
+$$
+E(H_L,k)\ \Longleftrightarrow\
+\exists Q\in W_{L,k},\quad [H_L,Q]=0\ \land\ Q\notin\mathcal T_L.
+$$
 
 The candidate $Q$ is an arbitrary complex operator in $W_{L,k}$. It need not be self-adjoint or translation invariant. Coefficients may vary by position and length. The commutator is evaluated on the physical space. A full-chain representative $A$ need neither preserve that space nor satisfy a conservation equation.
 
-Count extra directions at a fixed length and range by
+The criterion requires
 
 $$
-d_{L,k}=\dim_{\mathbb C}\{Q\in W_{L,k}:[H_L,Q]=0\}
-       -\dim_{\mathbb C}(W_{L,k}\cap\mathcal T_L).
+\exists k\in\mathbb N_0,\quad \exists B\in\mathbb N,\quad
+\forall L\in S,\quad L\ge B\ \Longrightarrow\ E(H_L,k).
 $$
 
-The second subspace lies in the first. Subtracting its dimension also covers a scalar $H_L$ or $H_L\notin W_{L,k}$. A nontrivial commuting candidate exists at this length and range exactly when $d_{L,k}>0$.
+One range bound $k$ must work for all allowed lengths at or above $B$. Each length can have its own witness $Q$.
+
+For an equivalent test at a fixed length and range, set
+
+$$
+\begin{aligned}
+Z_{L,k}&=\{Q\in W_{L,k}:[H_L,Q]=0\},\\
+d_{L,k}&=\dim_{\mathbb C}Z_{L,k}-\dim_{\mathbb C}(W_{L,k}\cap\mathcal T_L).
+\end{aligned}
+$$
+
+$$
+E(H_L,k)\ \Longleftrightarrow\ Z_{L,k}\not\subseteq\mathcal T_L
+\ \Longleftrightarrow\ d_{L,k}>0.
+$$
+
+A witness is precisely an element of $Z_{L,k}$ outside $\mathcal T_L$. Every trivial operator commutes with $H_L$, so $W_{L,k}\cap\mathcal T_L=Z_{L,k}\cap\mathcal T_L$. In finite dimension this intersection is a proper subspace of $Z_{L,k}$ exactly when $d_{L,k}>0$. Subtracting the dimension of the intersection also covers a scalar $H_L$ or $H_L\notin W_{L,k}$.
 
 ## Scope
 
