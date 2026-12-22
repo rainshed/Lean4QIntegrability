@@ -90,6 +90,7 @@ public import Lean4QIntegrability.Core.Quasilocal.Energy
 public import Lean4QIntegrability.Core.Quasilocal.Preserving
 public import Lean4QIntegrability.Core.Quasilocal.Translation
 public import Lean4QIntegrability.Core.Spin.Pauli
+public import Lean4QIntegrability.Criteria.ConstrainedReshetikhinCondition.FourEntry
 public import Lean4QIntegrability.Criteria.GeneralizedReshetikhinCondition.Examples
 public import Lean4QIntegrability.Criteria.HokkyoNonintegrability.Examples
 public import Lean4QIntegrability.Criteria.LocalConservedQuantityHierarchy.Basic
