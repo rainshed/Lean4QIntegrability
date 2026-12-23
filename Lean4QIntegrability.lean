@@ -1,5 +1,12 @@
 module
 
+public import Lean4QIntegrability.Core.Blockade.RingHierarchy
+public import Lean4QIntegrability.Core.Blockade.RingIndependence
+public import Lean4QIntegrability.Core.Blockade.SectionBands
+public import Lean4QIntegrability.Core.Blockade.SectionGenerator
+public import Lean4QIntegrability.Core.Blockade.SectionTransport
+public import Lean4QIntegrability.Core.Blockade.SplitCell
+public import Lean4QIntegrability.Core.Blockade.SplitEnergyLimit
 public import Lean4QIntegrability.Core.Catalog.Composition
 public import Lean4QIntegrability.Core.Catalog.Cover
 public import Lean4QIntegrability.Core.Blockade.BlockCount
@@ -19,10 +26,12 @@ public import Lean4QIntegrability.Core.Blockade.BridgeSimilarity
 public import Lean4QIntegrability.Core.Blockade.BridgeTranslation
 public import Lean4QIntegrability.Core.Blockade.BridgeTransport
 public import Lean4QIntegrability.Core.Blockade.BridgeVarianceLower
+public import Lean4QIntegrability.Core.Blockade.BridgeVarianceTest
 public import Lean4QIntegrability.Core.Blockade.CenteredBridge
 public import Lean4QIntegrability.Core.Blockade.Commutator
 public import Lean4QIntegrability.Core.Blockade.CommutatorSharp
 public import Lean4QIntegrability.Core.Blockade.Counting
+public import Lean4QIntegrability.Core.Blockade.FixedDensity
 public import Lean4QIntegrability.Core.Blockade.FlipRatio
 public import Lean4QIntegrability.Core.Blockade.FlipLayer
 public import Lean4QIntegrability.Core.Blockade.LayerContinuity
@@ -31,6 +40,10 @@ public import Lean4QIntegrability.Core.Blockade.LayerVariance
 public import Lean4QIntegrability.Core.Blockade.LocalityAdapter
 public import Lean4QIntegrability.Core.Blockade.ProjectionTests
 public import Lean4QIntegrability.Core.Blockade.Representative
+public import Lean4QIntegrability.Core.Blockade.RingCombination
+public import Lean4QIntegrability.Core.Blockade.RingQuasilocal
+public import Lean4QIntegrability.Core.Blockade.RingSumBracket
+public import Lean4QIntegrability.Core.Blockade.RingSumRange
 public import Lean4QIntegrability.Core.Blockade.SectionProjection
 public import Lean4QIntegrability.Core.Blockade.SectionSplitTerms
 public import Lean4QIntegrability.Core.Blockade.SectionTests
@@ -55,6 +68,7 @@ public import Lean4QIntegrability.Core.Lattice.Commutator
 public import Lean4QIntegrability.Core.Lattice.Current
 public import Lean4QIntegrability.Core.Lattice.Family
 public import Lean4QIntegrability.Core.Lattice.Tensor
+public import Lean4QIntegrability.Core.Lattice.TranslationBracket
 public import Lean4QIntegrability.Core.Matrix.AffineApprox
 public import Lean4QIntegrability.Core.Matrix.ApproxAction
 public import Lean4QIntegrability.Core.Matrix.BalancedNorm
@@ -72,9 +86,11 @@ public import Lean4QIntegrability.Core.Matrix.HSSplit
 public import Lean4QIntegrability.Core.Matrix.IntegralNorm
 public import Lean4QIntegrability.Core.Matrix.LayerExchange
 public import Lean4QIntegrability.Core.Matrix.LogResolvent
+public import Lean4QIntegrability.Core.Matrix.LogSlopeApprox
 public import Lean4QIntegrability.Core.Matrix.PolarDerivative
 public import Lean4QIntegrability.Core.Matrix.PolarGenerator
 public import Lean4QIntegrability.Core.Matrix.PolarIntegral
+public import Lean4QIntegrability.Core.Matrix.PolarLimit
 public import Lean4QIntegrability.Core.Matrix.SignApprox
 public import Lean4QIntegrability.Core.Matrix.SplitBounds
 public import Lean4QIntegrability.Core.LocalCharge.Classification
@@ -86,6 +102,7 @@ public import Lean4QIntegrability.Core.Quasilocal.ApproxIntegral
 public import Lean4QIntegrability.Core.Quasilocal.SectionSolve
 public import Lean4QIntegrability.Core.Quasilocal.Charges
 public import Lean4QIntegrability.Core.Quasilocal.Completion
+public import Lean4QIntegrability.Core.Quasilocal.Covariance
 public import Lean4QIntegrability.Core.Quasilocal.Energy
 public import Lean4QIntegrability.Core.Quasilocal.Preserving
 public import Lean4QIntegrability.Core.Quasilocal.Translation
