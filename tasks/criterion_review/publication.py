@@ -61,12 +61,24 @@ def reports(call, repository, commit, paths, obsolete):
     return found
 
 
+def repository_links(text, site, commit):
+    """Resolve the paths given to the assessor from the root of the reviewed tree."""
+    return re.sub(
+        r"\]\((?:\./)?((?:Lean4QIntegrability|catalog|docs|tasks)/(?:[\w-]+/)*"
+        r"[\w-]+(?:\.[\w-]+)+(?:#[\w-]+)?)\)",
+        lambda match: f"]({site}/blob/{commit}/{match[1]})",
+        text,
+    )
+
+
 def append_reports(body, reviews, site, commit):
     """Leave a permanent link to the full report if the PR comment would overflow."""
     for path, value in reviews.items():
         link = f"[完整签名回执]({site}/blob/{commit}/{path})"
         for detailed in (True, False):
-            text = admission.markdown(value, details=detailed)
+            text = repository_links(
+                admission.markdown(value, details=detailed), site, commit
+            )
             if len(body) + len(text) + len(link) < 62000:
                 break
         else:

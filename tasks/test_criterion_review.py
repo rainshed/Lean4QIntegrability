@@ -346,6 +346,8 @@ class CriterionReviewTests(unittest.TestCase):
         value = payload["admission"] = self.assessment()
         value["report"]["decisions"] += (
             " @maintainer </details> ![image](https://example.org)"
+            " [Lean](Lean4QIntegrability/Core/Physical/Family.lean#L39)"
+            " [指南](./catalog/criteria/README.zh.md)"
         )
         receipt = f"{FOLDER}/{NAME}.json"
         page = f"catalog/criteria/{NAME}.md"
@@ -375,6 +377,9 @@ class CriterionReviewTests(unittest.TestCase):
         self.assertIn("不建议收录", body)
         self.assertIn("详细评估与文献依据", body)
         self.assertIn(f"/blob/{COMMIT}/{receipt}", body)
+        self.assertIn(f"/blob/{COMMIT}/Lean4QIntegrability/Core/Physical/Family.lean#L39", body)
+        self.assertIn(f"/blob/{COMMIT}/catalog/criteria/README.zh.md", body)
+        self.assertIn("[原文](https://a.example/one)", body)
         self.assertIn(r"固定 \|k\|", body)
         self.assertEqual(body.count("</details>"), 1)
         self.assertNotIn("@maintainer", body)
