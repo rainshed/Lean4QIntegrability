@@ -1,0 +1,7 @@
+id = "QuasilocalHierarchy"
+module = "Lean4QIntegrability.Criteria.QuasilocalHierarchy.Basic"
+system = "PhysicalChainFamily"
+description = "At each positive count, a group including energy supplies that many additional commuting quasilocal directions with positive limiting variance per site in every nonzero real direction."
+
+[boundaries]
+periodic = "QuasilocalHierarchy.periodic"

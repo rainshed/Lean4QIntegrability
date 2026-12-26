@@ -1,0 +1,312 @@
+{
+  "payload": {
+    "stage": "quasilocal_hierarchy-drop_independence-blind",
+    "parent": "d1b60669c27d386c0d8db2d2cd1abb1df958647b68cfd9903696812c100b1746",
+    "prompt_sha256": "fa11aa17c5c6c19f6c0285cd8acc6f52e160ed3ac98aa53cb2099a2a87cd44e2",
+    "model": "gpt-6.2-astra",
+    "session": "01a29ee4-50bc-79f0-923b-c744bc5d7edb",
+    "answer": {
+      "applicable": {
+        "op": "given",
+        "name": "H",
+        "domain": "PhysicalChainFamily(Boundary.periodic)",
+        "depends": [],
+        "body": {
+          "op": "and",
+          "args": [
+            {
+              "op": "forall",
+              "name": "m",
+              "domain": "ℕ",
+              "depends": [],
+              "body": {
+                "op": "exists",
+                "name": "L",
+                "domain": "sizes(@H)",
+                "depends": [
+                  "H",
+                  "m"
+                ],
+                "body": {
+                  "op": "atom",
+                  "text": "@m ≤ @L"
+                }
+              }
+            },
+            {
+              "op": "atom",
+              "text": "2 ≤ dim(@H)"
+            },
+            {
+              "op": "forall",
+              "name": "L",
+              "domain": "sizes(@H)",
+              "depends": [
+                "H"
+              ],
+              "body": {
+                "op": "and",
+                "args": [
+                  {
+                    "op": "atom",
+                    "text": "IsHermitian(hamiltonian(@H)(@L))"
+                  },
+                  {
+                    "op": "exists",
+                    "name": "b",
+                    "domain": "Basis(@H,@L)",
+                    "depends": [
+                      "H",
+                      "L"
+                    ],
+                    "body": {
+                      "op": "atom",
+                      "text": "@b = @b"
+                    }
+                  },
+                  {
+                    "op": "atom",
+                    "text": "Commute(J(@H,@L) J(@H,@L)†, Chain.translation(dim(@H), length = @L))"
+                  },
+                  {
+                    "op": "implies",
+                    "args": [
+                      {
+                        "op": "atom",
+                        "text": "J(@H,@L) J(@H,@L)† = 1"
+                      },
+                      {
+                        "op": "atom",
+                        "text": "J(@H,@L) = Matrix.submatrix(1, id, D4(labels(@H,@L))), where D4 sends each physical basis label to its underlying word"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "property": {
+        "op": "given",
+        "name": "H",
+        "domain": "PhysicalChainFamily(Boundary.periodic)",
+        "depends": [],
+        "body": {
+          "op": "forall",
+          "name": "k",
+          "domain": "positive natural numbers",
+          "depends": [],
+          "body": {
+            "op": "exists",
+            "name": "Q",
+            "domain": "Fin(@k+1) → OperatorFamily(@H)",
+            "depends": [
+              "H",
+              "k"
+            ],
+            "body": {
+              "op": "exists",
+              "name": "N",
+              "domain": "ℕ",
+              "depends": [
+                "H",
+                "k",
+                "Q"
+              ],
+              "body": {
+                "op": "and",
+                "args": [
+                  {
+                    "op": "atom",
+                    "text": "@Q(0) = hamiltonian(@H) as operator families"
+                  },
+                  {
+                    "op": "forall",
+                    "name": "i",
+                    "domain": "Fin(@k+1)",
+                    "depends": [
+                      "k"
+                    ],
+                    "body": {
+                      "op": "and",
+                      "args": [
+                        {
+                          "op": "forall",
+                          "name": "L",
+                          "domain": "sizes(@H)",
+                          "depends": [
+                            "H"
+                          ],
+                          "body": {
+                            "op": "atom",
+                            "text": "IsHermitian(@Q(@i)(@L))"
+                          }
+                        },
+                        {
+                          "op": "exists",
+                          "name": "M",
+                          "domain": "ℕ",
+                          "depends": [
+                            "H",
+                            "Q",
+                            "i"
+                          ],
+                          "body": {
+                            "op": "exists",
+                            "name": "C",
+                            "domain": "positive real numbers",
+                            "depends": [
+                              "H",
+                              "Q",
+                              "i",
+                              "M"
+                            ],
+                            "body": {
+                              "op": "exists",
+                              "name": "rho",
+                              "domain": "real interval (0,1)",
+                              "depends": [
+                                "H",
+                                "Q",
+                                "i",
+                                "M",
+                                "C"
+                              ],
+                              "body": {
+                                "op": "exists",
+                                "name": "D",
+                                "domain": "DensityFamily(@H)",
+                                "depends": [
+                                  "H",
+                                  "Q",
+                                  "i",
+                                  "M",
+                                  "C",
+                                  "rho"
+                                ],
+                                "body": {
+                                  "op": "and",
+                                  "args": [
+                                    {
+                                      "op": "forall",
+                                      "name": "r",
+                                      "domain": "ℕ",
+                                      "depends": [],
+                                      "body": {
+                                        "op": "exists",
+                                        "name": "A",
+                                        "domain": "Op(Fin(dim(@H)), Fin(2*@r+1))",
+                                        "depends": [
+                                          "H",
+                                          "D",
+                                          "r"
+                                        ],
+                                        "body": {
+                                          "op": "forall",
+                                          "name": "x",
+                                          "domain": "Fin(2*@r+1) → Fin(dim(@H))",
+                                          "depends": [
+                                            "H",
+                                            "r"
+                                          ],
+                                          "body": {
+                                            "op": "forall",
+                                            "name": "y",
+                                            "domain": "Fin(2*@r+1) → Fin(dim(@H))",
+                                            "depends": [
+                                              "H",
+                                              "r"
+                                            ],
+                                            "body": {
+                                              "op": "atom",
+                                              "text": "The (@x,@y) entry of @D(@r,·) tends to @A(@x,@y) along lengthFilter(@H), i.e. as admissible lengths tend to infinity"
+                                            }
+                                          }
+                                        }
+                                      }
+                                    },
+                                    {
+                                      "op": "forall",
+                                      "name": "L",
+                                      "domain": "sizes(@H) restricted to lengths ≥ @M",
+                                      "depends": [
+                                        "H",
+                                        "M"
+                                      ],
+                                      "body": {
+                                        "op": "and",
+                                        "args": [
+                                          {
+                                            "op": "atom",
+                                            "text": "translationAverage(@H,@L,centeredPerSite(@H,@Q(@i),@L)) = centeredPerSite(@H,@Q(@i),@L)"
+                                          },
+                                          {
+                                            "op": "forall",
+                                            "name": "r",
+                                            "domain": "Fin(⌊@L/2⌋)",
+                                            "depends": [
+                                              "L"
+                                            ],
+                                            "body": {
+                                              "op": "atom",
+                                              "text": "hsSquared(embedDensity(@H,@L,@r,@D(@r,@L))) ≤ @C * @rho^@r"
+                                            }
+                                          },
+                                          {
+                                            "op": "atom",
+                                            "text": "hsSquared(centeredPerSite(@H,@Q(@i),@L) − translationAverage(@H,@L,densitySum(@H,@D,@L))) ≤ @C * @rho^⌊@L/2⌋"
+                                          }
+                                        ]
+                                      }
+                                    }
+                                  ]
+                                }
+                              }
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "op": "forall",
+                    "name": "L",
+                    "domain": "sizes(@H) restricted to lengths ≥ @N",
+                    "depends": [
+                      "H",
+                      "N"
+                    ],
+                    "body": {
+                      "op": "forall",
+                      "name": "i",
+                      "domain": "Fin(@k+1)",
+                      "depends": [
+                        "k"
+                      ],
+                      "body": {
+                        "op": "forall",
+                        "name": "j",
+                        "domain": "Fin(@k+1)",
+                        "depends": [
+                          "k"
+                        ],
+                        "body": {
+                          "op": "atom",
+                          "text": "Commute(@Q(@i)(@L), @Q(@j)(@L))"
+                        }
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      "negation": "Exhibit an applicable @H and prove that its Hamiltonian family fails QL. This is necessary and sufficient because every candidate tuple must include that family at index zero, and if it satisfies QL, repeating it at every index gives Hermitian, pairwise commuting entries for every positive @k with cutoff zero. To establish failure of QL, show that every proposed cutoff, positive constant, decay factor in (0,1), and density family fails at least one requirement: some fixed radius has no entrywise limit operator along admissible lengths, or some admissible length at or above the cutoff violates the translation-average identity, the embedded-density bound at an allowed radius, or the reconstruction bound.",
+      "ambiguities": []
+    }
+  },
+  "signature": "-----BEGIN SSH SIGNATURE-----\nU1NIU0lHAAAAAQAAADMAAAALc3NoLWVkMjU1MTkAAAAgPJwlJwePOOMTLvqUpnoeymKsEg\nmsrp01mHkWU3ogxWAAAAAZbGVhbi1mb3JtYWxpemF0aW9uLXJldmlldwAAAAAAAAAGc2hh\nNTEyAAAAUwAAAAtzc2gtZWQyNTUxOQAAAEC3VV6wReqXzUk4Y9nqOq6krspX7JkPKdVPKn\nJFiUTEWBmiS8CtPWWKAQitUQmTvr3Nu+LBSDIizNhJIEVInJsK\n-----END SSH SIGNATURE-----\n"
+}

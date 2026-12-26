@@ -1,0 +1,53 @@
+{
+  "payload": {
+    "stage": "criterion-probes",
+    "parent": "efa9587cb3119a5305b203f1682f45585d707b2cdce9ab33824a284c604023ea",
+    "prompt_sha256": "fe863a6d74076d24436c63011cf1cebf28a07157d5dc24d68a02b6ef0c8cbbae",
+    "model": "gpt-6.2-astra",
+    "session": "01a29ee1-5923-7673-a27e-45961b529ef6",
+    "answer": {
+      "case-100": {
+        "situation": "Each qualifying group has 2k directions including energy, or 2k additional directions besides energy.",
+        "answer": "Both versions satisfy the property. The total count changes from 2k to 2k+1.",
+        "reason": "For each requested n ≥ 1, choose k with 2k ≥ n+1 and retain energy and n other directions. The retained directions inherit Hermiticity, quasi-locality and the common commutation threshold. Every nonzero coefficient vector on the smaller group extends by zeros to a nonzero vector on the original group, so its positive variance limit is preserved."
+      },
+      "case-101": {
+        "situation": "At one fixed n ≥ 1, every candidate group satisfying clauses 1 and 2 has a nonzero real coefficient vector with zero limiting variance per site.",
+        "answer": "The property fails for an applicable family.",
+        "reason": "Every otherwise qualifying group of the required size fails independence. The vector may depend on the group because independence is tested after the group is chosen. It must stay fixed as the length varies."
+      },
+      "case-102": {
+        "situation": "The proposed group is linearly independent on every allowed ring, but one centered direction has normalized Hilbert–Schmidt norm o(√L).",
+        "answer": "The proposed group fails the variance requirement. Another group could still witness the property.",
+        "reason": "Choose the fixed unit coefficient vector selecting direction a. For this Hermitian charge, the variance per site is the squared norm of its centered operator divided by L, which tends to zero. Finite-ring linear independence supplies no positive lower bound on that limit."
+      },
+      "case-103": {
+        "situation": "A fixed nonzero coefficient vector gives variance per site tending to 1 and 2 along two subsequences of allowed lengths tending to infinity.",
+        "answer": "The proposed group fails independence.",
+        "reason": "A limit along all allowed lengths would give the same limit on both subsequences. Both subsequential limits are positive, but their disagreement rules out the single limit required for this vector."
+      },
+      "case-104": {
+        "situation": "The admissible length L = 7 is above the density-expansion threshold.",
+        "answer": "Radii 0, 1 and 2 contribute to D₇. The squared remainder norm is at most Cρ³.",
+        "reason": "Natural-number division gives floor(7/2) = 3. The density sum uses radii strictly below 3, while the remainder exponent is 3. The remainder is the centered charge per site minus the translation average of D₇."
+      },
+      "case-105": {
+        "situation": "On full three-state rings, direction a sums translates of a diagonal bond of separation a+1, with direction 0 equal to H.",
+        "answer": "These groups witness the property for every n ≥ 1 on the unconstrained ring family with unbounded allowed lengths.",
+        "reason": "All charges are Hermitian and commute at every length. For L ≥ 2n+4, direction a has an exact density expansion: take the sole nonzero density at radius a+1, with Z at the central site and at offset a+1. Its translation average equals the centered charge per site. The fixed local density gives entrywise convergence, a finite exponential bound and zero remainder. At these lengths all translated unordered bonds in the group are distinct. Since the normalized trace of Z is zero, distinct bonds are trace-orthogonal, and each bond has squared normalized norm (tr(Z²)/3)² = 4/9. Thus the variance per site of a real combination with coefficients c is exactly (4/9)∑ₐcₐ², strictly positive for every nonzero c."
+      },
+      "case-106": {
+        "situation": "At each allowed length the physical space is the span of one normalized product vector.",
+        "answer": "Every such family that satisfies applicability fails the property.",
+        "reason": "Every physical operator on a one-dimensional space is scalar. Subtracting its normalized trace times the identity gives zero at every length, including for the energy direction. The fixed coefficient vector selecting energy therefore has zero variance per site in every candidate group. The product-vector assumption alone does not specify all applicability conditions."
+      },
+      "contrast": {
+        "situation": "The order of the group and coefficient choices distinguishes a failed witness from a failed family property.",
+        "answer": "Case-101 rules out every candidate at one required n. Cases 102 and 103 rule out only the proposed group. Case-106 rules out every group because centering kills every physical operator.",
+        "reason": "For each n the family may choose a group, after which every fixed nonzero real coefficient vector must give a strictly positive variance limit along all allowed lengths.",
+        "alternative": "If coefficients could vary with length, even a successful group could be made to give zero limiting variance by scaling a fixed direction by 1/L. Such a length-dependent choice cannot refute independence under the frozen reading."
+      }
+    }
+  },
+  "signature": "-----BEGIN SSH SIGNATURE-----\nU1NIU0lHAAAAAQAAADMAAAALc3NoLWVkMjU1MTkAAAAgPJwlJwePOOMTLvqUpnoeymKsEg\nmsrp01mHkWU3ogxWAAAAAZbGVhbi1mb3JtYWxpemF0aW9uLXJldmlldwAAAAAAAAAGc2hh\nNTEyAAAAUwAAAAtzc2gtZWQyNTUxOQAAAECMlcngAevEdNC7dbb3aqsXpif6wPsdQE6ZVC\nOUzBD0JzjaNBUO9qCT3JEGw8edKRFxvkfC9iGaOgnR4e4OF2cF\n-----END SSH SIGNATURE-----\n"
+}

@@ -1,0 +1,26 @@
+{
+  "payload": {
+    "stage": "quasilocal_hierarchy-crosswalk",
+    "parent": "580268795868b297c7317ab95df7d4168e6e046b8ffd002c9a2116651d9078b3",
+    "prompt_sha256": "980e81426da7d5b307f5b96c887c110cf20fcdb56e849baa7ec602e4e209f282",
+    "model": "gpt-6.2-astra",
+    "session": "01a29ee5-ac92-71f0-a472-c0c29ecf6690",
+    "answer": {
+      "lean:QuasilocalHierarchy.periodic": {
+        "status": "match",
+        "location": "Lean4QIntegrability/Criteria/QuasilocalHierarchy/Basic.lean, declarations periodic, Applicable, IdentityOnFull, basisWord and Satisfies",
+        "evidence": [
+          "The registered declaration elaborates to Criterion.mk Applicable Satisfies on PhysicalChainFamily .periodic. The catalog projections therefore assign Applicable to the scope and Satisfies to the property.",
+          "PhysicalChainFamily supplies one finite on-site dimension d, a set S of positive lengths, and a physical Hamiltonian and isometry J†J = I at each allowed length. Applicable requires d ≥ 2, ∀ M ∃ L ∈ S with M ≤ L, and a Hermitian Hamiltonian and nonempty physical basis at every L ∈ S. This realizes the catalog’s chainFamily input with the physical embedding required by the criterion. The scope imposes no interaction-range bound.",
+          "At each allowed L, ShiftInvariant requires JJ† to commute with the full cyclic one-site shift. IdentityOnFull tests JJ† = I separately at that same length. When it holds, each column of J must be the computational basis vector for its label. basisWord uses the word itself for full labels and its underlying value for selected labels, so selecting every word enforces the same identity embedding even if other lengths are constrained.",
+          "Satisfies quantifies over every natural n ≥ 1 before Charges chooses Q indexed by Fin (n + 1) and a common commutation threshold Bc. Each Q_a is Hermitian at every allowed length, Q_0 equals the Hamiltonian as a family, and every Q_a satisfies QL. For every allowed L ≥ Bc and every pair a,b, Commute requires exact equality of the two product orders. Pairing each member with Q_0 gives conservation. Each n can choose its entire group afresh.",
+          "For each member, QL chooses B, K > 0, 0 < ρ < 1 and one density family before testing lengths and radii. DensityFamily supplies a full-space matrix on 2r + 1 sites for every r and allowed L. DensityConverges chooses one limiting matrix per fixed r and tests every product-basis entry of the representatives. lengthFilter pulls atTop back along the inclusion of S into ℕ, so convergence uses every sufficiently large allowed length.",
+          "embedDensity places local index k at (L − r + k) modulo L. Op.embed enforces identity outside those sites, as in the site and periodic-boundary catalogs, and compress applies J†(·)J. densitySum sums exactly r < R with R = ⌊L/2⌋. translationAverage averages all L conjugations by powers of the compressed shift. Projector invariance makes this shift unitary on the physical space, so the adjoints in the average implement the required inverse powers.",
+          "centeredPerSite computes X = (A − τ(A)I)/L using the physical trace divided by the physical basis cardinality. For every allowed L ≥ B, QL requires the translation average of X to equal X, the squared norm of each compressed layer to be at most Kρ^r, and the squared norm of X minus the averaged density sum to be at most Kρ^R. hsSquared computes Re τ(Y†Y), which equals the specified squared norm. The same witnesses apply throughout these bounds.",
+          "Independent fixes each nonzero real vector v on Fin (n + 1) before PositiveVariance chooses a finite real c > 0. realCombination uses those same coefficients at every length. variancePerSite computes Re τ((Â)²)/L for the combination A, whose Hermiticity makes the trace real. Tendsto along lengthFilter requires a single limit c over all allowed lengths, and c may depend on v."
+        ]
+      }
+    }
+  },
+  "signature": "-----BEGIN SSH SIGNATURE-----\nU1NIU0lHAAAAAQAAADMAAAALc3NoLWVkMjU1MTkAAAAgPJwlJwePOOMTLvqUpnoeymKsEg\nmsrp01mHkWU3ogxWAAAAAZbGVhbi1mb3JtYWxpemF0aW9uLXJldmlldwAAAAAAAAAGc2hh\nNTEyAAAAUwAAAAtzc2gtZWQyNTUxOQAAAEAF5dK22jqQyI+Oc1brouSkGDI/kTfDGnzwNU\nlkLKqqctcJ16COUAlVV+jHJprFyQgXp//vA2COjgOzEnn2X/0P\n-----END SSH SIGNATURE-----\n"
+}

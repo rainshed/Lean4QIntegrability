@@ -1,0 +1,25 @@
+theorem mixedScope : periodic.applicable (mixed false) := by
+  refine ⟨mixedUnbounded false, fun _ _ => Matrix.isHermitian_zero, le_rfl,
+    fun L hL => ⟨mixedNonempty false L hL, mixedShift false L hL, ?_⟩⟩
+  intro full
+  by_cases h : L = 1
+  · subst L
+    change inclusion false 1 = columns 1
+    simp [inclusion]
+  · exact (properLater false L hL h full).elim
+
+theorem nonidentityOutside : ¬ periodic.applicable (mixed true) := by
+  intro scope
+  exact nonidentity ((scope.2.2.2 1 Nat.zero_lt_one).2.2 (fullAtOne true))
+
+theorem mixedFails : ¬ periodic.property (mixed false) := by
+  intro h
+  refine (mixed false).not_positiveVariance_of_scalar
+    (mixedUnbounded false) (mixedNonempty false) ?_ (h 1 le_rfl).energy.2
+  exact fun _ _ => ⟨0, by rw [zero_smul]; rfl⟩
+
+theorem allCounts {H : PhysicalChainFamily .periodic} :
+    periodic.property H ↔ ∀ n, H.Charges n := by
+  constructor
+  · exact fun h n => (h (n + 1) (Nat.succ_pos n)).mono (Nat.le_succ n)
+  · exact fun h n _ => h n

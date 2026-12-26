@@ -1,0 +1,72 @@
+theorem scalarCandidate :
+    periodic.applicable scalarRing.toPhysical ∧ ¬ periodic.property scalarRing.toPhysical := by
+  refine ⟨(applicable_toPhysical_iff scalarRing).mpr ⟨?_, ?_, le_rfl⟩,
+    fun h => scalarNoVariance (h 1 le_rfl).energy.2⟩
+  · exact fun M => ⟨M + 1, Nat.zero_lt_succ _, Nat.le_succ _⟩
+  · intro L _
+    change ((L : ℂ) • (1 : Op (Fin 2) (Fin L))).IsHermitian
+    simp [Matrix.IsHermitian]
+
+theorem qutritPasses : periodic.applicable Qutrit.chain ∧ periodic.property Qutrit.chain :=
+  Qutrit.hierarchy
+
+/-- The finite change leaves the same geometry, density layers and decay constants.
+Only the threshold for the large-size equalities must be increased. -/
+theorem qlAfterTwo {A B : Qutrit.chain.OperatorFamily} (h : Qutrit.chain.QL A)
+    (eq : ∀ L hL, 3 ≤ L → B L hL = A L hL) : Qutrit.chain.QL B := by
+  obtain ⟨T, K, ρ, d, hK, hρ, h1, conv, fixed, layers, rest⟩ := h
+  have same (L : ℕ) (hL : L ∈ Qutrit.chain.sizes) (large : max T 3 ≤ L) :
+      Qutrit.chain.centeredPerSite B L hL = Qutrit.chain.centeredPerSite A L hL := by
+    unfold PhysicalChainFamily.centeredPerSite
+    rw [eq L hL (le_of_max_le_right large)]
+  refine ⟨max T 3, K, ρ, d, hK, hρ, h1, conv, ?_,
+    fun L hL large => layers L hL (le_of_max_le_left large), ?_⟩
+  · intro L hL large
+    rw [same L hL large]
+    exact fixed L hL (le_of_max_le_left large)
+  · intro L hL large
+    rw [same L hL large]
+    exact rest L hL (le_of_max_le_left large)
+
+def changedEnergy : Qutrit.chain.OperatorFamily := changed.hamiltonian
+
+def adjusted (n : ℕ) (a : Fin (n + 1)) : Qutrit.chain.OperatorFamily :=
+  if a = 0 then changedEnergy else Qutrit.group n a
+
+theorem adjustedTail (n : ℕ) (a : Fin (n + 1)) (L : ℕ) (hL : L ∈ Qutrit.chain.sizes)
+    (large : 3 ≤ L) : adjusted n a L hL = Qutrit.group n a L hL := by
+  by_cases ha : a = 0
+  · subst a
+    rw [adjusted, ite_eq_left rfl]
+    change 0 < L at hL
+    change exceptionOp L hL = Matrix.diagonal (Qutrit.total L 0)
+    rw [exceptionOp, ite_eq_right (by omega)]
+  · rw [adjusted, ite_eq_right ha]
+
+theorem adjustedIndependent (n : ℕ) : Qutrit.chain.Independent (adjusted n) := by
+  intro v hv
+  obtain ⟨c, pos, lim⟩ := Qutrit.independent n v hv
+  refine ⟨c, pos, lim.congr' ?_⟩
+  rw [EventuallyEq, Qutrit.chain.eventually_length_iff]
+  refine ⟨3, fun L hL large => ?_⟩
+  simp only [PhysicalChainFamily.variancePerSite, PhysicalChainFamily.realCombination,
+    fun a => adjustedTail n a L hL large]
+
+theorem changedPasses : periodic.applicable changed ∧ periodic.property changed := by
+  refine ⟨(applicable_toPhysical_iff oneException).mpr ⟨?_, exceptionalHermitian, by decide⟩, ?_⟩
+  · exact fun M => ⟨M + 1, Nat.zero_lt_succ _, Nat.le_succ _⟩
+  · intro n _
+    refine ⟨adjusted n, 3, ?_, ?_, ?_, ?_, adjustedIndependent n⟩
+    · intro a
+      by_cases ha : a = 0
+      · rw [adjusted, ite_eq_left ha]
+        exact exceptionalHermitian
+      · rw [adjusted, ite_eq_right ha]
+        exact Qutrit.hermitian a.val
+    · rfl
+    · intro a
+      exact qlAfterTwo (Qutrit.quasilocal a.val (1 / 2) (by norm_num) (by norm_num))
+        (adjustedTail n a)
+    · intro L hL large a b
+      rw [adjustedTail n a L hL large, adjustedTail n b L hL large]
+      exact Qutrit.commute a.val b.val L hL

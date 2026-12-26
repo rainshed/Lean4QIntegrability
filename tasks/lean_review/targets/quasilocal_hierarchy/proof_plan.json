@@ -1,0 +1,15 @@
+{
+  "quasilocal_hierarchy/periodic": {
+    "mutations": {
+      "2a64a95ac5232964e3fccc520bc7e63f255ebcc6c4394109535944ffee9c565c": "all_lengths",
+      "c140f4e0f2308d1508a2a8e1bb75b5bb645cfb4947e31387e4cbc042b659e9c9": "common_limit",
+      "0957979e7de9b55b5531ccf761d4e3c8caa7c18c96297d69609a85b32c115f29": "energy_scope"
+    },
+    "candidate": {
+      "sha256": "163fecb6c85a44800b93efb25b51597ff241c622a27c3f8bd15e8bd0add4464c",
+      "theorems": [
+        "scalarCandidate"
+      ]
+    }
+  }
+}

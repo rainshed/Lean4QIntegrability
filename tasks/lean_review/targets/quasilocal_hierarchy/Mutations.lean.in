@@ -1,0 +1,98 @@
+--! drop_identity
+theorem nonidentityInside : periodic.applicable (mixed true) :=
+  ⟨mixedUnbounded true, fun _ _ => Matrix.isHermitian_zero, le_rfl,
+    fun L hL => ⟨mixedNonempty true L hL, mixedShift true L hL⟩⟩
+
+--! plain_basis
+theorem allSelectedOutside : ¬ periodic.applicable (mixed false) := by
+  intro scope
+  have eq := ((scope.2.2.2 1 Nat.zero_lt_one).2.2 (fullAtOne false)).1
+  cases eq
+
+--! drop_independence
+theorem mutantMixedPasses : periodic.property (mixed false) := by
+  intro n _
+  refine ⟨fun _ => (mixed false).hamiltonian, 0, fun _ _ _ => Matrix.isHermitian_zero,
+    rfl, ?_, fun _ _ _ _ _ => Commute.zero_left _⟩
+  intro _
+  apply (mixed false).ql_of_centered_zero
+  intro L hL
+  change (L : ℂ)⁻¹ • Physical.centered (0 : (mixed false).Phys L hL) = 0
+  simp [Physical.centered, Physical.normalizedTrace]
+
+--! all_counts
+theorem allCountsEquivalent {H : PhysicalChainFamily .periodic} :
+    periodic.property H ↔ ∀ n : ℕ, 1 ≤ n → H.Charges n := by
+  constructor
+  · exact fun h n _ => h n
+  · exact fun h n => (h (n + 1) (Nat.succ_pos n)).mono (Nat.le_succ n)
+
+--! all_lengths
+theorem changedFails : ¬ periodic.property changed := by
+  intro h
+  obtain ⟨Q, _, _, first, _, _, _, fixed⟩ := h 1 le_rfl
+  have pos : 2 ∈ changed.sizes := (by decide : 0 < 2)
+  have bad := fixed 0 2 pos
+  rw [first] at bad
+  exact changedNotFixed pos bad
+
+--! common_limit
+/-- Only the zeroth charge contributes. The remaining charges of this putative
+group need not agree with any specific witnesses. -/
+theorem energyLimit (Q : Fin 2 → Qutrit.chain.OperatorFamily)
+    (first : Q 0 = Qutrit.chain.hamiltonian) (t : ℝ) :
+    Tendsto (Qutrit.chain.variancePerSite (Qutrit.chain.realCombination Q ![t, 0]))
+      Qutrit.chain.lengthFilter (𝓝 ((4 / 9) * t ^ 2)) := by
+  apply tendsto_const_nhds.congr'
+  rw [EventuallyEq, Qutrit.chain.eventually_length_iff]
+  refine ⟨4, fun L hL large => ?_⟩
+  let f : Qutrit.Word L → ℂ := fun x => (t : ℂ) * Qutrit.total L 0 x
+  have combo : Qutrit.chain.realCombination Q ![t, 0] L hL = Matrix.diagonal f := by
+    simp [PhysicalChainFamily.realCombination, Fin.sum_univ_two, first]
+    change (t : ℂ) • Matrix.diagonal (Qutrit.total L 0) = Matrix.diagonal f
+    ext x y
+    by_cases e : x = y
+    · subst y
+      simp [f]
+    · simp [Matrix.diagonal_apply_ne _ e]
+  have zero : Qutrit.mean f = 0 := by
+    rw [show f = fun x => (t : ℂ) * Qutrit.total L 0 x from rfl,
+      Qutrit.mean_smul, Qutrit.mean_total 0 (by omega), mul_zero]
+  have square : Qutrit.mean (fun x => f x * f x) = (t : ℂ) ^ 2 * (L * (4 / 9)) := by
+    have value : (fun x => f x * f x) = fun x =>
+        (t : ℂ) ^ 2 * (Qutrit.total L 0 x * Qutrit.total L 0 x) := by
+      funext x
+      rw [pow_two]
+      exact mul_mul_mul_comm _ _ _ _
+    rw [value, Qutrit.mean_smul]
+    have moment := Qutrit.mean_total_mul (n := 0) large 0 0
+    rw [ite_eq_left rfl] at moment
+    rw [show Qutrit.mean (fun x => Qutrit.total L 0 x * Qutrit.total L 0 x) =
+      (L : ℂ) * (4 / 9) from moment]
+  change _ = (Physical.normalizedTrace
+    (Physical.centered (Qutrit.chain.realCombination Q ![t, 0] L hL) ^ 2)).re / (L : ℝ)
+  rw [combo]
+  have eval : Physical.normalizedTrace (Physical.centered (Matrix.diagonal f) ^ 2) =
+      (t : ℂ) ^ 2 * (L * (4 / 9)) := by
+    rw [Qutrit.centered_diagonal zero, pow_two (Matrix.diagonal f),
+      Matrix.diagonal_mul_diagonal, Qutrit.trace_diagonal]
+    exact square
+  refine Eq.trans ?_ (congrArg (fun z : ℂ => z.re / (L : ℝ)) eval.symm)
+  have pos : 0 < (L : ℝ) := by exact_mod_cast (show 0 < L from hL)
+  norm_num [Complex.mul_re, pow_two]
+  field_simp
+
+theorem qutritNoCommonLimit : ¬ periodic.property Qutrit.chain := by
+  intro h
+  obtain ⟨Q, _, _, first, _, _, c, _, limit⟩ := h 1 le_rfl
+  let : Qutrit.chain.lengthFilter.NeBot :=
+    Qutrit.chain.lengthFilter_neBot (fun M => ⟨M + 1, Nat.zero_lt_succ _, Nat.le_succ _⟩)
+  have value (t : ℝ) (ht : t ≠ 0) : c = (4 / 9) * t ^ 2 :=
+    tendsto_nhds_unique (limit ![t, 0] (fun h => ht (congrFun h 0))) (energyLimit Q first t)
+  have one := value 1 one_ne_zero
+  have two := value 2 (by norm_num)
+  linarith
+
+--! energy_scope
+theorem scalarOutside : ¬ periodic.applicable scalarRing.toPhysical :=
+  fun h => scalarNoVariance h.1
