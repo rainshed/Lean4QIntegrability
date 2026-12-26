@@ -1,5 +1,6 @@
 """Regression tests for the criterion review admission rules and signed CLI."""
 
+import base64
 import copy
 import json
 import os
@@ -12,7 +13,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import references
-from criterion_review import legacy
+from criterion_review import admission, legacy
 from criterion_review.evaluate import (
     checks_required,
     review_id,
@@ -207,6 +208,190 @@ class CriterionReviewTests(unittest.TestCase):
         reveal_data = reveal(self.root, NAME, seals, self.base)
         return seals, reveal_data, audit_of(reveal_data)
 
+    def assessment(self, base=None):
+        context = impact(self.root, NAME, base or self.base)
+        return {
+            "name": NAME,
+            "model": admission.MODEL,
+            "effort": admission.EFFORT,
+            "session": "independent",
+            "searches": 1,
+            "prompt": digest(admission.PROMPT.read_bytes()),
+            "subject": admission.subject(binding(self.root, NAME), context["previous"]),
+            "report": {
+                "summary": "检查参数依赖。",
+                "decisions": "请确认物理解释。",
+                "topics": {
+                    topic: {
+                        "conclusion": "固定 |k|",
+                        "suggestion": "核对阈值",
+                        "analysis": "详见[原文](https://a.example/one)第 2 节。",
+                    }
+                    for topic in admission.TOPICS
+                },
+                "recommendation": "不建议收录",
+                "reason": "与另一判据重复。",
+            },
+        }
+
+    def assessment_file(self, base=None):
+        path = self.root / "assessment.json"
+        save(path, self.assessment(base))
+        return path
+
+    def test_an_assessment_requires_an_independent_search_and_all_seven_answers(self):
+        seals, _, audit = self.materials()
+        data = report(self.root, NAME, seals, audit, self.base)
+        receipt = self.root / FOLDER / f"{NAME}.json"
+        save(receipt, sign(data, self.keys["review"], REVIEW))
+        # No retroactive work for an existing receipt, but a PR that changes
+        # the mathematical text needs this additional evidence.
+        self.cli("check")
+        out = self.root / "waiting"
+        self.assertIn(
+            "缺少判据收录评估",
+            self.cli("check", "--base", self.base, "--awaiting", out),
+        )
+        self.assertIn('"reason":"stale"', out.read_text())
+        value = self.assessment()
+        for field, invalid in (
+            ("session", "reviewer"),
+            ("session", "first"),
+            ("session", "second"),
+            ("subject", "obsolete"),
+            ("model", "fallback"),
+            ("effort", "low"),
+            ("prompt", "old"),
+            ("searches", 0),
+            ("name", "another"),
+            ("report", dict(value["report"], topics={})),
+            ("report", dict(value["report"], reason=" ")),
+            ("report", dict(value["report"], recommendation="approve")),
+        ):
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                admission.verify(
+                    NAME, dict(data, admission={**value, field: invalid}), current=True
+                )
+        # Even a negative recommendation is compatible with a mathematical pass.
+        data["admission"] = value
+        save(receipt, sign(data, self.keys["review"], REVIEW))
+        self.assertIn("自动通过", self.cli("check", "--base", self.base))
+        self.assertNotIn(
+            "不建议收录",
+            json.dumps(reveal(self.root, NAME, seals, self.base), ensure_ascii=False),
+        )
+        tampered = read(receipt)
+        tampered["payload"]["admission"]["report"]["summary"] = "corrupted"
+        save(receipt, tampered)
+        self.assertIn("签名无效", self.cli("check", "--base", self.base, status=1))
+
+    def test_assessment_uses_only_the_selected_context_and_codex_search(self):
+        expected = self.assessment()
+        save(
+            self.root / FOLDER / f"{NAME}.json", {"audit": "private reviewer evidence"}
+        )
+        (self.root / "AGENTS.md").write_text("private instructions")
+        original = subprocess.run
+
+        def invoke(command, **options):
+            if command[0] != "codex":
+                return original(command, **options)
+            self.assertIn("--search", command)
+            self.assertIn("read-only", command)
+            self.assertIn("--ephemeral", command)
+            self.assertIn("--ignore-user-config", command)
+            self.assertIn("shell_tool", command)
+            self.assertEqual(command[command.index("--model") + 1], admission.MODEL)
+            self.assertNotIn("REVIEW_KEY", options["env"])
+            self.assertNotIn("GH_TOKEN", options["env"])
+            self.assertNotIn("private", options["input"])
+            self.assertIn("Stable ID", options["input"])
+            self.assertEqual(
+                read(Path(command[command.index("--output-schema") + 1])),
+                admission.SCHEMA,
+            )
+            save(
+                Path(command[command.index("--output-last-message") + 1]),
+                expected["report"],
+            )
+            return subprocess.CompletedProcess(
+                command, 0, "\n".join(json.dumps(e) for e in events)
+            )
+
+        events = [{"type": "thread.started", "thread_id": "independent"}]
+        with (
+            patch("subprocess.run", side_effect=invoke),
+            patch.dict(
+                os.environ, GITHUB_ACTIONS="", REVIEW_KEY="key", GH_TOKEN="secret"
+            ),
+        ):
+            with self.assertRaisesRegex(ValueError, "检索"):
+                admission.generate(self.root, self.base, NAME)
+            events.append({"type": "item.completed", "item": {"type": "web_search"}})
+            self.assertEqual(admission.generate(self.root, self.base, NAME), expected)
+            self.doc.write_text("Specification status: incomplete.\n" + SOURCE)
+            with self.assertRaisesRegex(ValueError, "草稿"):
+                admission.generate(self.root, self.base, NAME)
+
+    def test_publish_only_signed_current_text_on_the_pr_and_update_in_place(self):
+        from merge_status import report as publish
+        from test_merge_status import COMMIT, NOTHING, REPOSITORY, RUN, GitHub
+
+        seals, _, audit = self.materials()
+        payload = report(self.root, NAME, seals, audit, self.base)
+        value = payload["admission"] = self.assessment()
+        value["report"]["decisions"] += (
+            " @maintainer </details> ![image](https://example.org)"
+        )
+        receipt = f"{FOLDER}/{NAME}.json"
+        page = f"catalog/criteria/{NAME}.md"
+        save(self.root / receipt, sign(payload, self.keys["review"], REVIEW))
+        status = self.root / "merge-gate.json"
+        save(status, NOTHING)
+        github = GitHub(files=[page, receipt])
+
+        def api(method, path, body=None, **query):
+            if method == "GET" and "/contents/" in path:
+                self.assertEqual(query, {"ref": COMMIT})
+                data = (self.root / path.split("/contents/")[1]).read_bytes()
+                return {
+                    "type": "file",
+                    "encoding": "base64",
+                    "content": base64.b64encode(data).decode(),
+                }
+            return github(method, path, body, **query)
+
+        def run():
+            publish(REPOSITORY, RUN, status, api)
+            (body,) = github.own_comments()
+            return body
+
+        body = run()
+        self.assertEqual(github.status()["state"], "success")
+        self.assertIn("不建议收录", body)
+        self.assertIn("详细评估与文献依据", body)
+        self.assertIn(f"/blob/{COMMIT}/{receipt}", body)
+        self.assertIn(r"固定 \|k\|", body)
+        self.assertEqual(body.count("</details>"), 1)
+        self.assertNotIn("@maintainer", body)
+        self.assertEqual(github.written[0][1], "/issues/12/comments")
+        self.assertEqual(run(), body)
+        self.assertFalse(any(m == "PATCH" for m, _, _ in github.written))
+        # A fresh commit that has yet to be signed must not show the old report.
+        self.doc.write_text(SOURCE.replace("P(N,k)", "P(N,N)"))
+        self.assertNotIn("判据收录评估", run())
+        self.doc.write_text(SOURCE)
+        tampered = read(self.root / receipt)
+        tampered["payload"]["admission"]["report"]["reason"] = "forged"
+        save(self.root / receipt, tampered)
+        self.assertNotIn("判据收录评估", run())
+        value["report"]["topics"]["文献应用"]["analysis"] = "X" * 70000
+        save(self.root / receipt, sign(payload, self.keys["review"], REVIEW))
+        short = run()
+        self.assertLess(len(short), 65000)
+        self.assertIn("完整签名回执", short)
+        self.assertIn("判据收录评估", short)
+
     def cli(self, *args, status=0):
         proc = subprocess.run(
             [
@@ -320,6 +505,8 @@ class CriterionReviewTests(unittest.TestCase):
         self.cli(
             "run",
             *args,
+            "--admission",
+            self.assessment_file(),
             "--audit",
             audit_path,
             "--key",
@@ -351,7 +538,8 @@ class CriterionReviewTests(unittest.TestCase):
         again = [NAME, "--reuse", "--base", self.base]
         save(audit_path, audit_of(json.loads(self.cli("reveal", *again))))
         self.cli(
-            "run", *again, "--audit", audit_path, "--key", self.keys["review"], "--out", receipt
+            "run", *again, "--audit", audit_path, "--key", self.keys["review"], "--out", receipt,
+            "--admission", self.assessment_file(self.base),
         )
         self.assertIn("自动通过", self.cli("check", "--base", self.base))
         self.assertEqual(read(receipt)["payload"]["freezes"], original["payload"]["freezes"])
@@ -470,6 +658,7 @@ class CriterionReviewTests(unittest.TestCase):
 
         def issue():
             payload = report(self.root, NAME, seals, audit, self.base)
+            payload["admission"] = self.assessment()
             save(receipt, sign(payload, self.keys["review"], REVIEW))
             return payload["result"]["decision"]
 
@@ -774,7 +963,8 @@ class CriterionReviewTests(unittest.TestCase):
         audit_path = self.root / "audit.json"
         save(audit_path, audit_of(json.loads(self.cli("reveal", *again))))
         self.cli(
-            "run", *again, "--audit", audit_path, "--key", self.keys["review"], "--out", receipt
+            "run", *again, "--audit", audit_path, "--key", self.keys["review"], "--out", receipt,
+            "--admission", self.assessment_file(base),
         )
         self.assertIn("自动通过", self.cli("check", "--base", base))
         issued = read(receipt)["payload"]

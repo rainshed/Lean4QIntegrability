@@ -32,7 +32,7 @@ which policy that is.
 The pull request also gets one of two labels, so that either side can list what it
 has to act on: `waiting-on-review` while the status is pending and
 `waiting-on-author` while it is a failure. One comment says the same in words. It is
-written when the pull request first waits for a maintainer and is edited in place
+written when the PR waits or has a signed assessment, and is edited in place
 from then on, so that it never says what is no longer true.
 
 What is trusted. Whether a job failed is read from GitHub. What the run waits for is
@@ -74,8 +74,10 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
+import criterion_review.publication
 from awaiting import valid
 from merge_gate import DRAFT, SIGNED, VERSION
+from trusted_keys import load as trusted_keys
 
 CONTEXT = "merge-gate"
 WORKFLOW = ".github/workflows/status.yml"
@@ -400,7 +402,7 @@ def comment(found, commit, run, site):
         )
         english += "\n\n" + lead[0] + table(waiting, 0) + f"\n\nSee [Checks that need a signature]({site}{GUIDE})."
         chinese += "\n\n" + lead[1] + table(waiting, 1) + f"\n\n见[需要签名的检查]({site}{GUIDE_ZH})。"
-    return "\n\n".join([MARKER, english, "---", chinese]) + "\n"
+    return f"{MARKER}\n\n{english}\n\n---\n\n{chinese}\n"
 
 
 def label(state):
@@ -436,8 +438,10 @@ def set_labels(call, repository, pull, state):
         call("POST", issue, {"labels": [wanted]})
 
 
-def set_comment(call, repository, pull, found, body):
-    """Edit the comment in place. Write it when the pull request first waits for a maintainer."""
+def set_comment(call, repository, pull, found, body, *, with_report=False):
+    """A comment with an assessment is posted once, before updating the status."""
+    if pull.get("admissions") and not with_report:
+        return
     issue = f"/repos/{repository}/issues/{pull['number']}/comments"
     own = [
         row
@@ -448,7 +452,7 @@ def set_comment(call, repository, pull, found, body):
     if own:
         if own[-1]["body"] != body:
             call("PATCH", f"/repos/{repository}/issues/comments/{own[-1]['id']}", {"body": body})
-    elif found["state"] == "pending" or found["awaiting"]:
+    elif found["state"] == "pending" or found["awaiting"] or pull.get("admissions"):
         call("POST", issue, {"body": body})
 
 
@@ -486,6 +490,10 @@ def report(repository, run_id, result, call=call):
     said = []
     for pull in sorted(pulls, key=lambda pull: pull["number"]):
         paths = changed(call, repository, pull["base"]["sha"], commit)
+        # Read the signed assessments before the final check that the head still matches.
+        waiting = record["awaiting"].get("criterion-review", []) if record else []
+        obsolete = {row["item"] for row in waiting if row["reason"] != "approval"}
+        admissions = criterion_review.publication.reports(call, repository, commit, paths, obsolete)
         # The pull request is read again, with its labels as they are now: only one
         # that is still open at this commit and into this branch gets the status.
         pull = call("GET", f"/repos/{repository}/pulls/{pull['number']}")
@@ -495,11 +503,19 @@ def report(repository, run_id, result, call=call):
             or pull["base"]["ref"] != default
         ):
             continue
+        pull["admissions"] = admissions
         tools = (paths is None or guarded(paths)) and not trusted(pull, repository)
         found = decide(run.get("conclusion"), jobs, record, tools)
         said.append((pull, found))
     if not said:
         return f"The pull request moved on from {commit[:7]} or from {default}, nothing to set"
+    site = os.environ.get("GITHUB_SERVER_URL", "https://github.com") + "/" + repository
+    # Publish before a successful status can release a new criterion for merging.
+    for pull, found in said:
+        if pull["admissions"] and found["kind"] != "format":
+            body = comment(found, commit, found.get("url") or run.get("html_url"), site)
+            body = criterion_review.publication.append_reports(body, pull["admissions"], site, commit)
+            set_comment(call, repository, pull, found, body, with_report=True)
     # One commit has one status. Two pull requests seldom share a head, and then the
     # one that is further from merging decides.
     worst = max((found for _, found in said), key=lambda found: ORDER.index(found["state"]))
@@ -513,7 +529,6 @@ def report(repository, run_id, result, call=call):
             "target_url": run.get("html_url"),
         },
     )
-    site = os.environ.get("GITHUB_SERVER_URL", "https://github.com") + "/" + repository
     for pull, found in said:
         set_labels(call, repository, pull, found["state"])
         body = comment(found, commit, run.get("html_url"), site)
@@ -524,6 +539,9 @@ def report(repository, run_id, result, call=call):
 
 
 def main():
+    # Only this workflow's own default-branch checkout supplies the verification key.
+    key = "CRITERION_REVIEW_PUBLIC_KEY"
+    os.environ[key] = trusted_keys()[key]
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--run", type=int, required=True, help="the ID of the run of `status`")
     parser.add_argument(

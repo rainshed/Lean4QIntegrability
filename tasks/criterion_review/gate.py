@@ -12,7 +12,7 @@ from review_catalogs import catalog_text, definitions
 from review_sections import changes, scope, section_digests
 from status import specs
 
-from . import legacy
+from . import admission, legacy
 from .evaluate import checks_required, compare, review_id, validate_answer, verdict
 from .packet import (
     CATALOGS,
@@ -148,7 +148,7 @@ def verified_report(root, name, base=None):
     """
     path = root / FOLDER / f"{name}.json"
     if not path.is_file():
-        raise Unsigned(f"缺少 {FOLDER}/{name}.json，请在双盲重建及揭题后签发回执")
+        raise Unsigned(f"缺少 {FOLDER}/{name}.json，请在双盲重建、揭题和独立收录评估后签发回执")
     data = authenticated(read(path), REVIEW)
     # A literature library that cannot be read is the author's to correct, whatever
     # the receipt says, so it is read before anything can be called stale.
@@ -186,8 +186,8 @@ def awaiting(name, manual):
         [
             f"等待人工裁决，共 {len(manual)} 项：",
             *(f"  {i}. {item}" for i, item in enumerate(manual, 1)),
-            f"  签批：python3 tasks/review_criteria.py approve {name}"
-            ' --key "$HUMAN_KEY" --reviewer "$REVIEWER" --reason "$REASON"',
+            (f"  签批：python3 tasks/review_criteria.py approve {name}"
+            ' --key "$HUMAN_KEY" --reviewer "$REVIEWER" --reason "$REASON"'),
         ]
     )
 
@@ -254,6 +254,11 @@ def check(root, base=None):
             payload = verified_report(root, name, base if touched else None)
             result = payload["result"]
             require(not result["fixes"], "需要修改：" + "、".join(result["fixes"]))
+            if touched or "admission" in payload:
+                try:
+                    admission.verify(name, payload, current=touched)
+                except ValueError as error:
+                    raise Stale(str(error)) from error
             if result["manual"]:
                 if not (root / approval).is_file():
                     raise Unapproved(awaiting(name, result["manual"]))

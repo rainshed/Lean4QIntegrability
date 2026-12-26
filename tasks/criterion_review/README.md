@@ -1,6 +1,18 @@
 # 判据自然语言表述复核
 
-每份新增、修改或从草稿转完整的判据都要复核。运行者在 CI 外准备两个隔离会话和一个揭题会话，使用 Python 3.11+、Git 和支持 Ed25519 签名的 OpenSSH。CI 离线复算回执裁决。贡献者只需提交判据 Markdown。[填写规范](../../catalog/criteria/README.md) · [盲审交付格式](blind.md) · [揭题审核格式](audit.md)
+每份新增、修改或从草稿转完整的判据都要复核。运行者在 CI 外准备两个隔离会话、一个揭题会话和一次独立的[收录评估](admission.md)，使用 Python 3.11+、Git 和支持 Ed25519 签名的 OpenSSH。CI 离线复算回执裁决。贡献者只需提交判据 Markdown。[填写规范](../../catalog/criteria/README.md) · [盲审交付格式](blind.md) · [揭题审核格式](audit.md)
+
+## 判据收录评估
+
+新增完整判据、草稿转完整或修订英文复核章节时，维护者在 CI 外用已登录的 Codex CLI 生成一份独立评估。当前模型为 `gpt-6.3-astra`，推理强度为 `max`，启用联网搜索。需要能访问该模型且支持下列命令所用选项的 CLI。模型不可用、未检索文献或报告不完整时，修正问题后再运行，不会切换到较弱的模型。
+
+评估会话在空的临时目录中启动，关闭命令执行、应用和钩子。它只收到本次与上次的英文复核章节，以及选取的贡献指南、公共目录、判据、模型一览、文献库、知识库首页和 Lean 定义。运行前确认这些材料可以公开。请始终从受信任的工具版本运行复核。不要把评估报告交给盲审或揭题会话，也不要把它们的回答交给评估会话。
+
+报告按七个问题列出结论和建议，附需要维护者决定的问题、详细论证、文献和最终建议。运行者核对引用和结论后，随数学回执一起签发。签名确认这份报告对应的材料和运行记录。即使模型建议暂缓或不收录，数学裁决规则仍保持不变，维护者阅读报告后决定是否合并。
+
+PR 的 `criterion-review` 离线校验签名、判据与旧版的对应关系、独立会话、模型、推理强度、提示词、检索记录和七项回答。已签回执缺少本次需要的评估时等待维护者重签。历史回执无需集中补评。仅改译文或 Lean 对照不触发评估。
+
+`merge-gate` 从 PR 的当前提交读取同时改动的判据与签名回执，用默认分支的公钥重新验签、核对复核章节后把报告展示在同一条机器人评论中。详细论证可展开，超长报告通过该提交的回执链接查看。更新提交后，旧报告在下次检查结束时更新或撤下。评估不替代需要的人工裁决。
 
 ## 运行一次
 
@@ -15,6 +27,12 @@ python3 tasks/review_criteria.py impact "$name" --base "$base"
 python3 tasks/review_criteria.py packet "$name" > "$work/packet.md"
 ```
 
+检查通过后，可让收录评估与步骤 1、2 并行，在独立终端执行下列命令。保留 JSON，Markdown 文件供运行者预览。签发前检查文献定位和评估中的不确定项。
+
+```sh
+python3 tasks/review_criteria.py assess "$name" --base "$base" --out "$work/admission.json" > "$work/admission.md"
+```
+
 1. 分别向两个空白会话提供同一份 packet.md，关闭网络和仓库访问。材料含判别条件、适用范围、三份公共目录中本判据依赖的单元，以及测试表的情形列。依赖的收集规则与[模型复核](../model_review/README.md#目录单元与依赖)相同。运行者核实两次会话独立，将原样返回的 JSON 存为 a.answer.json 和 b.answer.json。每份都写出两个谓词的逻辑树、否定判别条件所需的证据、探针回答和歧义。即使作者省略测试表，两位重建者也各自推导一个能区分相近读法的情形。
 2. 使用实际模型、会话标识冻结两份回答。packet_id 是盲审材料的摘要，命令校验回答中的 packet_id，冻结文件只允许新建。重新审阅时使用新的工作目录。
 
@@ -27,16 +45,18 @@ python3 tasks/review_criteria.py reveal "$name" --base "$base" --runs "$work/a.j
 3. 将 reveal.json 交给能打开文献原文的第三个会话。它含纳入复核的数学正文、两份冻结回答、消去变量改名后的比较、每个公开行的预期、来源、上一版数学表述及变更前后的预期结果登记。登记的 Lean 源码、当前和先前声明的逐项对应由 [Lean 表述复核](../lean_review/README.md) 审核。checks_required 逐项列出必须回答的问题。基线上没有上一版的新增判据，材料以 `new_entry` 标出，不设 `change` 一项。审核者按材料内的提示生成 audit.json。review_id 将这份审核绑定到本次的材料和两份回答。运行者从实际调用记录核实模型和会话标识，再写入回执，并核对文献取证和揭题顺序。对结构差异使用独立的 `gpt-6.2-astra` 揭题会话。
 
    揭题会话须是新开的会话：没有撰写或修改过本判据文档，也不是两个盲审会话之一。撰写或修改文档的会话把对话续下去、换个提示词或交给自己的子代理，都不算新会话。它可以看到 reveal.json 的全部内容、原样的 packet.md、公共目录、[文献库](../../catalog/references/README.zh.md)和所引原文；先前的回执始终不交给它。`run` 和 CI 都要求 audit.json 的 `session` 与两份冻结回答的会话标识不同。它与撰写文档的会话是否不同，由运行者核实。用 `--reuse` 重做揭题时同样另开新会话。
-4. 签发包含两份原始签名、逐项证据和裁决的回执，随 PR 提交。
+4. 签发包含两份原始签名、逐项证据、数学裁决和收录评估的回执，随 PR 提交。若未提前评估，省略 `--admission "$work/admission.json"`，`run` 在需要时自动运行评估。只签发自己核实过的报告，勿使用投稿人提供的评估 JSON。
 
 ```sh
-python3 tasks/review_criteria.py run "$name" --base "$base" --runs "$work/a.json" "$work/b.json" --audit "$work/audit.json" --key "$REVIEW_KEY" --out "catalog/criterion_reviews/$name.json"
+python3 tasks/review_criteria.py run "$name" --base "$base" --runs "$work/a.json" "$work/b.json" --audit "$work/audit.json" --admission "$work/admission.json" --key "$REVIEW_KEY" --out "catalog/criterion_reviews/$name.json"
 python3 tasks/review_criteria.py check --base "$base"
 ```
 
 只改了预期结果、来源或揭题提示词时，盲审材料没有变，第 1、2 步可以省去：在 `reveal` 和 `run` 中用 `--reuse` 代替 `--runs`，沿用现有回执中的两份签名冻结，只重做第 3、4 步。
 
 ## 何时复核
+
+下表说明数学复核的复用规则。收录评估单独绑定当前表述、被比较的旧表述及评估提示词。复用盲审回答时，若本次改动了复核章节，仍需运行收录评估。仅更新收录评估模型或提示词不会使已合并的回执失效。
 
 回执只绑定复核读到的内容：一级标题和导言、下表前两行的章节、这些章节引用的目录单元和文献，以及两份提示词。对所引文献，回执记录文献库条目里决定版本的字段（`doi`、`eprint`、`numbering`、`edition`、`isbn`、`url`）；改正标题或作者不影响回执，换了版本则回执过期。其余改动不影响回执。CI 在回执过期时列出发生变化的章节、单元或文献。
 

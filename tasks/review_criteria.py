@@ -8,6 +8,7 @@ from pathlib import Path
 
 from awaiting import Awaiting, record, trusted
 from check_criteria import registration_summary
+from criterion_review import admission
 from criterion_review.gate import (
     FOLDER,
     HUMAN,
@@ -16,6 +17,7 @@ from criterion_review.gate import (
     frozen,
     report,
     reveal,
+    revised,
     verified_report,
 )
 from criterion_review.packet import (
@@ -31,7 +33,6 @@ from model_review.gate import human_payload, is_draft
 from model_review.signatures import sign
 from model_review.storage import read, save
 from status import ROOT
-
 
 WAITING = "判据复核无误，以下各项等待维护者签发回执或签批，不需要作者修改："
 
@@ -54,12 +55,22 @@ def main():
     )
     cmds = {
         k: commands.add_parser(k)
-        for k in ("packet", "impact", "freeze", "reveal", "run", "approve")
+        for k in ("packet", "impact", "assess", "freeze", "reveal", "run", "approve")
     }
     for cmd in cmds.values():
         cmd.add_argument("name", help="判据文件名，不带 .zh.md 或 .md")
     cmds["impact"].add_argument(
         "--base", required=True, help="变更前的 Git 提交：分支名、标签或提交 ID"
+    )
+    assess = cmds["assess"]
+    assess.add_argument("--base", required=True)
+    assess.add_argument(
+        "--out", type=Path, required=True, help="保存收录评估 JSON，标准输出为 PR 预览"
+    )
+    cmds["run"].add_argument(
+        "--admission",
+        type=Path,
+        help="由 assess 生成的独立评估，新增或修订的完整判据省略时自动运行",
     )
     freeze = cmds["freeze"]
     freeze.add_argument("answer", type=Path)
@@ -107,6 +118,10 @@ def main():
     path = root / document(root, name)
     if args.command == "packet":
         print(packet(root, name), end="")
+    elif args.command == "assess":
+        value = admission.generate(root, baseline(root, args.base), name)
+        save(args.out, value)
+        print(admission.markdown(value))
     elif args.command == "impact":
         context = impact(root, name, baseline(root, args.base))
         # Combine translations only in the display copy of the review context.
@@ -130,7 +145,17 @@ def main():
                 )
             )
         else:
-            data = report(root, name, freezes, read(args.audit), args.base)
+            base = baseline(root, args.base)
+            data = report(root, name, freezes, read(args.audit), base)
+            if args.admission or revised(root, base, name, path.read_text()):
+                data["admission"] = (
+                    read(args.admission)
+                    if args.admission
+                    else admission.generate(root, base, name)
+                )
+                admission.verify(name, data, current=True)
+                require(binding(root, name) == data["binding"], "评估期间判据发生变化")
+                print(admission.markdown(data["admission"]), file=sys.stderr)
             save(args.out, sign(data, args.key, REVIEW))
             print(json.dumps(data["result"], ensure_ascii=False))
             return {"pass": 0, "revise": 1, "human": 2}[data["result"]["decision"]]

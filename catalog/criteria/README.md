@@ -106,6 +106,8 @@ If a registry summary cites “判别条件第 3 项” (clause 3 of the criteri
 
 New, modified and newly completed criteria must also pass `criterion-review`. Two isolated sessions independently reconstruct the scope and the condition. After both reconstructions are frozen, a third session checks distinguishing test cases, sources and the effects of the change, including the corresponding declarations if a Lean mapping exists. When reconstructions differ only in structure, an independent GPT-Astra reviewer may justify each difference in both directions. The review passes automatically when all other checks also match. Readings with different or uncertain mathematical meanings go to a human reviewer. Confirmed errors in the specification or registry require revision. Changing any of the three shared catalogs triggers review of every complete criterion. [Commands, deliverables and receipts](../../tasks/criterion_review/README.md)
 
+For new or newly completed specifications and revisions to reviewed sections, a maintainer also runs an independent GPT assessment. The PR comment shows the assessment of formalization, scope, literature applications, relationships with other criteria, necessary assumptions, examples and the value of a separate entry. The maintainer decides whether to merge. The model’s recommendation does not change the mathematical verdict. [Assessment procedure](../../tasks/criterion_review/README.md)
+
 Criteria missing required sections or marked “Specification status: incomplete.” appear under “Criteria needing a rigorous specification” on the status page.
 
 ## After the merge
