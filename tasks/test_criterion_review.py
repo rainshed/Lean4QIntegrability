@@ -291,6 +291,7 @@ class CriterionReviewTests(unittest.TestCase):
             self.root / FOLDER / f"{NAME}.json", {"audit": "private reviewer evidence"}
         )
         (self.root / "AGENTS.md").write_text("private instructions")
+        self.doc.with_suffix(".zh.md").write_text("中文译文")
         original = subprocess.run
 
         def invoke(command, **options):
@@ -305,7 +306,10 @@ class CriterionReviewTests(unittest.TestCase):
             self.assertNotIn("REVIEW_KEY", options["env"])
             self.assertNotIn("GH_TOKEN", options["env"])
             self.assertNotIn("private", options["input"])
-            self.assertIn("Stable ID", options["input"])
+            materials = json.loads(options["input"].splitlines()[-1])
+            self.assertEqual(materials["本次表述"], SOURCE)
+            self.assertEqual(materials["原表述"], SOURCE.replace("P(N,k)", "P(k,N)"))
+            self.assertEqual(materials["catalog/criteria/example.zh.md"], "中文译文")
             self.assertEqual(
                 read(Path(command[command.index("--output-schema") + 1])),
                 admission.SCHEMA,

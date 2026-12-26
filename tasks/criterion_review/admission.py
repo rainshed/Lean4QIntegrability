@@ -88,16 +88,23 @@ def context(root, base, name):
     _, before = previous(root, base, name, key_of(source))
     data = {
         "本次判据": path,
-        "本次表述": scope(source, REVIEWED),
-        "原表述": scope(before, REVIEWED) if before else None,
+        "本次表述": source,
+        "原表述": before,
     }
     guides = [
+        f"catalog/criteria/{name}.zh.md",
         "CONTRIBUTING.zh.md",
         *CATALOGS,
         "catalog/models/INDEX.md",
         "catalog/references/references.bib",
         "catalog/knowledge/README.md",
         "Lean4QIntegrability/Core/Catalog/Basic.lean",
+        "Lean4QIntegrability/Core/Lattice/Chain.lean",
+        "Lean4QIntegrability/Core/Lattice/Family.lean",
+        "Lean4QIntegrability/Core/Lattice/Locality.lean",
+        "Lean4QIntegrability/Core/Physical/Family.lean",
+        "Lean4QIntegrability/Core/Physical/Compression.lean",
+        "Lean4QIntegrability/Core/Physical/Locality.lean",
     ]
     for pattern in [
         *guides,
@@ -118,8 +125,7 @@ def generate(root, base, name):
     materials = context(root, base, name)
     identity = binding(root, name)
     require(
-        scope((root / document(root, name)).read_text(), REVIEWED)
-        == materials["本次表述"],
+        (root / document(root, name)).read_text() == materials["本次表述"],
         "评估期间判据发生变化，请重新评估",
     )
     prompt = PROMPT.read_text()
@@ -196,6 +202,7 @@ def generate(root, base, name):
     validate_report(result)
     require(searches, "没有联网检索记录，请核对 Codex 的联网搜索设置后重试")
     require(identity == binding(root, name), "评估期间判据发生变化，请重新评估")
+    before = materials["原表述"]
     return {
         "name": name,
         "model": MODEL,
@@ -203,7 +210,9 @@ def generate(root, base, name):
         "session": session,
         "searches": searches,
         "prompt": digest(prompt.encode()),
-        "subject": subject(identity, materials["原表述"]),
+        "subject": subject(
+            identity, scope(before, REVIEWED) if before is not None else None
+        ),
         "report": result,
     }
 
