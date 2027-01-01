@@ -182,6 +182,10 @@ zh = "084eaebd30ca2243ae56717cf2b0f63034ef52579b133c5ca827119393eba584"
 en = "6e6a390b708d23b9e113511bc3c3e6e499fda754cb3e6fa274fbdc45e00443fb"
 zh = "d8b8fc2e5ace0512f3324008717ad9576b2f0b6f5f8c0445bea04fe2a44a2c84"
 
+["SpinOneNearestNeighbor/periodic/chiralPotts/ThreeLocalConservedQuantity/summary"]
+en = "a7cbf6420056046780c444b4bbd3aab925d1b6aad033ffe064af1f8b31e1574e"
+zh = "a69df63598a313c9e22ae201dd2f9061a2b7d58367632e55453136f45cc2d8f3"
+
 ["SpinOneNearestNeighbor/periodic/chiralPotts/HokkyoNonintegrability/summary"]
 en = "e17bed7300c3bce899134a4d5d4fc39266e8d48a58d3a8ddc8c4913c79d4707b"
 zh = "4092293f11a8d67273f2371ac1390b2c00b0038bbc2f4b369f4747f4dd2b212a"

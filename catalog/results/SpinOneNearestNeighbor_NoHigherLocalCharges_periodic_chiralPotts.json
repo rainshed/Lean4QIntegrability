@@ -1,0 +1,45 @@
+{
+  "target": "SpinOneNearestNeighbor_NoHigherLocalCharges_periodic_chiralPotts",
+  "status": "verified",
+  "toolchain": "leanprover/lean4:v4.36.0",
+  "manifest_sha256": "da18ebaf97795ccec5d7d0fbd6474957b8bad48f9214e68487abc20ec3e46070",
+  "challenge_sha256": "1a28cec493f6154fb2ba7d16b4927c8fd649746bdbc5c80242d90e3ff3c8eb48",
+  "proof_sha256": "eab91a38ed76aa4a62aede11e151128fc80ade437a9e26ca8ffe75128c416c24",
+  "checks": [
+    "compareAt",
+    "checkAxioms",
+    "leanchecker --from-export"
+  ],
+  "seconds": 181.35,
+  "boundary": "periodic",
+  "condition": "chiralPotts",
+  "criterion": "NoHigherLocalCharges",
+  "expectation": "fails",
+  "model": "SpinOneNearestNeighbor",
+  "module": "Lean4QIntegrability.Tasks.SpinOneNearestNeighbor.NoHigherLocalCharges",
+  "scientific_status": null,
+  "statement": "Tasks.SpinOneNearestNeighbor.NoHigherLocalCharges.periodic.chiralPotts",
+  "proof_module": [
+    "Lean4QIntegrability.Core.Catalog.Relation",
+    "Lean4QIntegrability.Results.Relations.LocalConservedQuantityHierarchySameScopeNoHigherLocalCharges.Basic",
+    "Lean4QIntegrability.Results.Relations.NoHigherLocalChargesExcludesThreeLocalConservedQuantity.Basic",
+    "Lean4QIntegrability.Results.Relations.ThreeLocalConservedQuantityScopeLELocalConservedQuantityHierarchy.Basic",
+    "Lean4QIntegrability.Results.SpinOneNearestNeighbor.ThreeLocalConservedQuantity.ChiralPotts"
+  ],
+  "proof": "let result := (Lean4QIntegrability.Results.SpinOneNearestNeighbor.ThreeLocalConservedQuantity.periodicChiralPotts); Claim.excludeOn result (Criterion.Excludes.symm (Lean4QIntegrability.Results.Relations.NoHigherLocalChargesExcludesThreeLocalConservedQuantity.periodic)) (fun _ _ => trivial) (fun \u03b8 h => (Lean4QIntegrability.Results.Relations.LocalConservedQuantityHierarchySameScopeNoHigherLocalCharges.periodic).1 _ ((fun _ _ => trivial) \u03b8 h) ((Lean4QIntegrability.Results.Relations.ThreeLocalConservedQuantityScopeLELocalConservedQuantityHierarchy.periodic) _ ((fun _ _ => trivial) \u03b8 h) (result.applicable \u03b8 h)))",
+  "derived": {
+    "dependencies": [
+      "SpinOneNearestNeighbor_ThreeLocalConservedQuantity_periodic_chiralPotts",
+      "NoHigherLocalChargesExcludesThreeLocalConservedQuantity_periodic",
+      "ThreeLocalConservedQuantityScopeLELocalConservedQuantityHierarchy_periodic",
+      "LocalConservedQuantityHierarchySameScopeNoHigherLocalCharges_periodic"
+    ],
+    "from": "SpinOneNearestNeighbor_ThreeLocalConservedQuantity_periodic_chiralPotts",
+    "relation": "NoHigherLocalChargesExcludesThreeLocalConservedQuantity_periodic"
+  },
+  "rejected_controls": [
+    "sorryAx",
+    "unreviewedAssumption",
+    "changed_statement"
+  ]
+}

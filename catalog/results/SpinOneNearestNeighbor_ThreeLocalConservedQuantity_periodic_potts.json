@@ -1,0 +1,37 @@
+{
+  "target": "SpinOneNearestNeighbor_ThreeLocalConservedQuantity_periodic_potts",
+  "status": "verified",
+  "toolchain": "leanprover/lean4:v4.36.0",
+  "manifest_sha256": "da18ebaf97795ccec5d7d0fbd6474957b8bad48f9214e68487abc20ec3e46070",
+  "challenge_sha256": "6c5e3cfafc9b607eda7ae39e9d780e2ea5d1baf98ef9eadd37abfb00a106b2da",
+  "proof_sha256": "08be155ca87dd8b16d5aefbe3a9f516388343d7e0bdce3e46c07834099a3918e",
+  "checks": [
+    "compareAt",
+    "checkAxioms",
+    "leanchecker --from-export"
+  ],
+  "seconds": 173.28,
+  "boundary": "periodic",
+  "condition": "potts",
+  "criterion": "ThreeLocalConservedQuantity",
+  "expectation": "holds",
+  "model": "SpinOneNearestNeighbor",
+  "module": "Lean4QIntegrability.Tasks.SpinOneNearestNeighbor.ThreeLocalConservedQuantity",
+  "scientific_status": null,
+  "statement": "Tasks.SpinOneNearestNeighbor.ThreeLocalConservedQuantity.periodic.potts",
+  "proof_module": [
+    "Lean4QIntegrability.Core.Catalog.Relation",
+    "Lean4QIntegrability.Results.SpinOneNearestNeighbor.Specializations",
+    "Lean4QIntegrability.Results.SpinOneNearestNeighbor.ThreeLocalConservedQuantity.ChiralPotts"
+  ],
+  "proof": "Claim.specialize (Lean4QIntegrability.Results.SpinOneNearestNeighbor.ThreeLocalConservedQuantity.periodicChiralPotts) (Lean4QIntegrability.Results.SpinOneNearestNeighbor.Specializations.periodicPottsToChiralPotts)",
+  "derived": {
+    "from": "SpinOneNearestNeighbor_ThreeLocalConservedQuantity_periodic_chiralPotts",
+    "relation": "SpinOneNearestNeighbor_periodic_potts_specializes_SpinOneNearestNeighbor_chiralPotts"
+  },
+  "rejected_controls": [
+    "sorryAx",
+    "unreviewedAssumption",
+    "changed_statement"
+  ]
+}

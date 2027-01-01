@@ -580,6 +580,16 @@ scientific_status = "explicit_witness"
 
 [[task]]
 model = "SpinOneNearestNeighbor"
+criterion = "ThreeLocalConservedQuantity"
+condition = "chiralPotts"
+boundary = "periodic"
+expectation = "holds"
+summary = 'Write $H=A+B$ for the diagonal field and the commuting bonds. The two triple commutators have the same correction coefficient by $\cos a=l\cos b$. Adding terms of range at most two to $[A,[A,B]]+[B,[B,A]]$ gives a Hermitian conserved charge. The three-site term has endpoint matrix element $6u^2 f_j$ for a shift amplitude $u\ne 0$ and a field eigenvalue $f_j\ne 0$. The range is exactly three on every ring with $N\ge 6$.'
+summary_zh = '将哈密顿量写成 $H=A+B$，两项分别是对角场之和与彼此对易的键之和。由 $\cos a=l\cos b$ 可知两个三重对易子的修正系数相同。给 $[A,[A,B]]+[B,[B,A]]$ 加上范围至多为二的项，即得厄米守恒量。三站项有连接不同端点颜色的矩阵元 $6u^2 f_j$，其中移位振幅 $u\ne 0$，场本征值 $f_j\ne 0$。对每个 $N\ge 6$ 的环，范围恰为三。'
+scientific_status = "explicit_witness"
+
+[[task]]
+model = "SpinOneNearestNeighbor"
 criterion = "HokkyoNonintegrability"
 condition = "chiralPotts"
 boundary = "periodic"

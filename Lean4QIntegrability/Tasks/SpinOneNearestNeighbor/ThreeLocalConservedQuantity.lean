@@ -14,6 +14,9 @@ namespace periodic
 nonrec abbrev blumeCapel : Prop :=
   Claim SpinOneNearestNeighbor.periodic ThreeLocalConservedQuantity.criterion SpinOneNearestNeighbor.blumeCapel
 
+nonrec abbrev chiralPotts : Prop :=
+  Claim SpinOneNearestNeighbor.periodic ThreeLocalConservedQuantity.criterion SpinOneNearestNeighbor.chiralPotts
+
 nonrec abbrev classicalIsing : Prop :=
   Claim SpinOneNearestNeighbor.periodic ThreeLocalConservedQuantity.criterion SpinOneNearestNeighbor.classicalIsing
 
@@ -43,6 +46,9 @@ nonrec abbrev hyc6 : Prop :=
 
 nonrec abbrev kmz4 : Prop :=
   Claim SpinOneNearestNeighbor.periodic ThreeLocalConservedQuantity.criterion SpinOneNearestNeighbor.kmz4
+
+nonrec abbrev potts : Prop :=
+  Claim SpinOneNearestNeighbor.periodic ThreeLocalConservedQuantity.criterion SpinOneNearestNeighbor.potts
 
 nonrec abbrev pureBiquadratic : Prop :=
   Claim SpinOneNearestNeighbor.periodic ThreeLocalConservedQuantity.criterion SpinOneNearestNeighbor.pureBiquadratic

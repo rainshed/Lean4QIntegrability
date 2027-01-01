@@ -62,6 +62,9 @@ nonrec abbrev blbqNegative : Prop :=
 nonrec abbrev blumeCapel : Prop :=
   FailsClaim SpinOneNearestNeighbor.periodic NoHigherLocalCharges.periodic SpinOneNearestNeighbor.blumeCapel
 
+nonrec abbrev chiralPotts : Prop :=
+  FailsClaim SpinOneNearestNeighbor.periodic NoHigherLocalCharges.periodic SpinOneNearestNeighbor.chiralPotts
+
 nonrec abbrev classicalDiagonal : Prop :=
   FailsClaim SpinOneNearestNeighbor.periodic NoHigherLocalCharges.periodic SpinOneNearestNeighbor.classicalDiagonal
 
@@ -109,6 +112,9 @@ nonrec abbrev minimalMotzkinI : Prop :=
 
 nonrec abbrev minimalMotzkinII : Prop :=
   FailsClaim SpinOneNearestNeighbor.periodic NoHigherLocalCharges.periodic SpinOneNearestNeighbor.minimalMotzkinII
+
+nonrec abbrev potts : Prop :=
+  FailsClaim SpinOneNearestNeighbor.periodic NoHigherLocalCharges.periodic SpinOneNearestNeighbor.potts
 
 nonrec abbrev pureBiquadratic : Prop :=
   FailsClaim SpinOneNearestNeighbor.periodic NoHigherLocalCharges.periodic SpinOneNearestNeighbor.pureBiquadratic
