@@ -864,6 +864,26 @@ scientific_status = "explicit_witness"
 
 [[task]]
 model = "SpinOneNearestNeighbor"
+criterion = "LocalConservedQuantityHierarchy"
+condition = "potts"
+boundary = "periodic"
+expectation = "holds"
+summary = 'Use the four-factor checked clock gate with centered interaction and field generators. For $k\ge 1$ and $N\ge 2(k+2)$, the coefficient of order $2k$ in $T^{\prime}(u)T(u)^{-1}$ has exact range $k+2$. A commutator with the last-site projector has endpoint entry $2\cdot 3^k$ in the reduced density. Choose Hermitian components that preserve the exact range. They commute with each other and with the Hamiltonian.'
+summary_zh = '将相互作用和场的生成元中心化，构造四因子的辫子形式时钟门。对 $k\ge 1$ 且 $N\ge 2(k+2)$，$T^{\prime}(u)T(u)^{-1}$ 的 $2k$ 阶系数的确切范围为 $k+2$。对缩短后的密度取末站投影的对易子，得到端点矩阵元 $2\cdot 3^k$。可以选出保持确切范围的厄米分量，它们彼此对易，并与哈密顿量对易。'
+scientific_status = "explicit_witness"
+
+[[task]]
+model = "SpinOneNearestNeighbor"
+criterion = "LocalConservedQuantityHierarchy"
+condition = "superintegrablePotts"
+boundary = "periodic"
+expectation = "holds"
+summary = 'Write the Hamiltonian as $6t(A_0+\lambda A_1)$. The normalized site and bond sums obey the Dolan–Grady relations. Successive reflections give $A_j$ for all integer $j$. For $k\ge 1$ the Hermitian charges $A_k+A_{-k}+\lambda(A_{1+k}+A_{1-k})$ commute with each other and with the Hamiltonian. The leading coefficient $\lambda 4^k$ multiplies a translated commutator string of exact range $k+2$ for $N\ge 2(k+2)$.'
+summary_zh = '将哈密顿量写成 $6t(A_0+\lambda A_1)$，归一化的单站和双站算符之和满足 Dolan–Grady 关系。逐次反射得到 $A_j$，其中 $j$ 取任意整数。对 $k\ge 1$，厄米守恒量 $A_k+A_{-k}+\lambda(A_{1+k}+A_{1-k})$ 彼此对易，并与哈密顿量对易。最高范围项为系数 $\lambda 4^k$ 乘以嵌套对易子的平移和，其确切范围为 $k+2$，适用于 $N\ge 2(k+2)$。'
+scientific_status = "explicit_witness"
+
+[[task]]
+model = "SpinOneNearestNeighbor"
 criterion = "NoHigherLocalCharges"
 condition = "fullMotzkin"
 boundary = "periodic"

@@ -298,6 +298,14 @@ zh = "0d9ce796a1ab452c0f0f9b6b3872d6c1456dafe499341fc9c491786e9bb623af"
 en = "2b38b8db33bdb881119c9f0bdd2fcec66851358e9625b1112f261dbac4a2e1ee"
 zh = "7a3c6eb04513e3916eaf099fc72519d84718e245a939e572025dc612c4c6de86"
 
+["SpinOneNearestNeighbor/periodic/potts/LocalConservedQuantityHierarchy/summary"]
+en = "db4431c0b1ecc5c35581946cb0112ec1f6647f5a5aaa39843788db23d942f775"
+zh = "defc5e3609671b68676fb0ab5dab7a97aa8a94f43906fc3676580764e375eda8"
+
+["SpinOneNearestNeighbor/periodic/superintegrablePotts/LocalConservedQuantityHierarchy/summary"]
+en = "1834b4fd56ac76f3a9d207bc93bbab30e1827bc02d18cfa5e18340e6aeded2f8"
+zh = "d9d9bf50e3416ac74a51852dd5e1f09c67faa3b6e5f985293e3196a290eed342"
+
 ["SpinOneNearestNeighbor/periodic/fullMotzkin/NoHigherLocalCharges/summary"]
 en = "29ae61532bb6f5b79213f831242a8475ac827ad2010ee79f203dcb6ad27e9ae9"
 zh = "059ac66d62c6ef796cab445d474571d6fe062b229a17995feaac459f8d03322a"
